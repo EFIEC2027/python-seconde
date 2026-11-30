@@ -328,6 +328,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
 <script>window.PARCOURS_PYTHON = window.PARCOURS;</script>
 <script src="algorigrammes.js?v=20261117a"></script>
 <script src="entrainement.js?v=20261117c"></script>
+<script src="pasapas.js?v=20261130a"></script>
 <script>
 "use strict";
 const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
@@ -1179,6 +1180,6 @@ document.querySelectorAll("#choix-parcours .puce").forEach(b => b.addEventListen
 if (DEMO) { CLE = "demo"; ouvrir(); }
 else { CLE = store.lire("pyclasse:cle"); if (CLE) ouvrir(); }
 </script>
-<script src="pilotage.js?v=20261110b"></script>
+<script src="pilotage.js?v=20261130a"></script>
 </body>
 </html>

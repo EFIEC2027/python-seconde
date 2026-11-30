@@ -47,6 +47,7 @@
   }
   Object.entries(LES_PARCOURS).forEach(([, p]) => recenser(p.nom, p.liste, false));
   const ENTR = [
+    ["pasapas", "Python pas à pas", window.PARCOURS_PASAPAS],
     ["entr-py", "Entraînement Python", window.PARCOURS_ENTRAINEMENT],
     ["entr-al", "Entraînement algorigrammes", window.PARCOURS_ENTRAINEMENT_ALGO],
     ["entr-algo", "Entraînement algorithmes", window.PARCOURS_ENTR_ALGO],

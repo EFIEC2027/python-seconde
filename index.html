@@ -241,6 +241,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.8rem 16px 4rem; display: gr
 <script src="exercices.js?v=20261110i"></script>
 <script src="algorigrammes.js?v=20261117a"></script>
 <script src="entrainement.js?v=20261117c"></script>
+<script src="pasapas.js?v=20261130a"></script>
 <script src="accueil.js?v=20261110a"></script>
 <script src="evaluations.js?v=20261125c"></script>
 <script>
@@ -274,7 +275,8 @@ function majProgression(session) {
   const T = new Set([...cles.flatMap(c => c.tentes || []), ...tentesServeur]);
   Accueil.dessiner({ zone: document.querySelector("#app main"), cle: session.id, reussis: R, tentes: T, conseils: conseilsServeur,
     parcours: [{ nom: "Algorigrammes", modules: PARCOURS_ALGO, lien: id => "algo.html#" + id }, { nom: "Python", modules: PARCOURS, lien: id => "python.html#" + id }],
-    entrainement: [{ nom: "Python", modules: window.PARCOURS_ENTRAINEMENT || [], lien: "entrainement.html", lienExo: id => "entrainement.html#" + id },
+    entrainement: [{ nom: "🐣 Python pas à pas (pour bien démarrer)", modules: window.PARCOURS_PASAPAS || [], lien: "pasapas.html", lienExo: id => "pasapas.html#" + id },
+                   { nom: "Python", modules: window.PARCOURS_ENTRAINEMENT || [], lien: "entrainement.html", lienExo: id => "entrainement.html#" + id },
                    { nom: "Algorigrammes", modules: window.PARCOURS_ENTRAINEMENT_ALGO || [], lien: "entrainement-algo.html", lienExo: id => "entrainement-algo.html#" + id }] });
   document.querySelectorAll(".carte.algo .bouton.plein, .carte:not(.algo):not(.evals):not(.mission) .bouton.plein").forEach(b => {
     b.style.pointerEvents = fermeServeur ? "none" : ""; b.style.opacity = fermeServeur ? ".45" : "";
