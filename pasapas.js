@@ -1,4 +1,4 @@
-/* Python pas à pas — 36 petits exercices progressifs (2nde SNT). PAS NOTÉ. Généré par pasapas.py. */
+/* Python pas à pas — 44 petits exercices progressifs (2nde SNT). PAS NOTÉ. Généré par pasapas.py. */
 window.PARCOURS_PASAPAS = [
  {
   "id": "p1",
@@ -98,6 +98,80 @@ window.PARCOURS_PASAPAS = [
      "L'apostrophe de J'aime ne pose pas de problème entre guillemets doubles."
     ],
     "id": "p1e6"
+   },
+   {
+    "titre": "Plus dur : texte et nombre",
+    "enonce": "Écris un programme qui affiche :<pre class=\"sortie\">Il fait 22 degrés</pre>Le nombre 22 doit être écrit <strong>sans guillemets</strong>, comme un morceau à part.",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "",
+      "attendu": "Il fait 22 degrés"
+     }
+    ],
+    "indices": [
+     "Trois morceaux séparés par des virgules : un texte, un nombre, un texte.",
+     "Python met un espace entre les morceaux."
+    ],
+    "exige": [
+     {
+      "motif": "print\\(\\s*\\\"Il fait\\\"\\s*,\\s*22\\s*,",
+      "message": "Écris 22 comme un morceau à part, sans guillemets."
+     }
+    ],
+    "id": "p1e7"
+   },
+   {
+    "titre": "Plus dur : des guillemets dans le texte",
+    "enonce": "Affiche exactement (avec les guillemets) :<pre class=\"sortie\">Elle a dit \"Bonjour\"</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "",
+      "attendu": "Elle a dit \"Bonjour\""
+     }
+    ],
+    "indices": [
+     "Si le texte contient des guillemets doubles, entoure-le avec des apostrophes : print('…')"
+    ],
+    "id": "p1e8"
+   },
+   {
+    "titre": "Plus dur : une ligne vide",
+    "enonce": "Affiche ces trois lignes, avec une <strong>ligne vide</strong> au milieu :<pre class=\"sortie\">Titre\n\nFin</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "",
+      "attendu": "Titre\n\nFin"
+     }
+    ],
+    "indices": [
+     "Un print() sans rien dedans affiche une ligne vide."
+    ],
+    "id": "p1e9"
+   },
+   {
+    "titre": "Plus dur : le ticket de caisse",
+    "enonce": "Affiche ce ticket. Le total doit être <strong>calculé</strong> par Python (2 + 3) :<pre class=\"sortie\">Pain : 2 €\nLait : 3 €\nTotal : 5 €</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "",
+      "attendu": "Pain : 2 €\nLait : 3 €\nTotal : 5 €"
+     }
+    ],
+    "indices": [
+     "Les deux premières lignes sont du texte.",
+     "Pour la dernière : print(\"Total :\", 2 + 3, \"€\")"
+    ],
+    "exige": [
+     {
+      "motif": "2\\s*\\+\\s*3",
+      "message": "Fais calculer le total 2 + 3 par Python."
+     }
+    ],
+    "id": "p1e10"
    }
   ]
  },
@@ -470,6 +544,92 @@ window.PARCOURS_PASAPAS = [
      "print(\"Dans 10 ans, tu auras\", age + 10, \"ans\")"
     ],
     "id": "p4e6"
+   },
+   {
+    "titre": "Plus dur : le prix total",
+    "enonce": "Écris un programme qui demande le <strong>prix</strong> d'un article, puis la <strong>quantité</strong>, et affiche le total. Exemple avec 4 puis 3 :<pre class=\"sortie\">Total : 12 €</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "4\n3",
+      "attendu": "Total : 12 €"
+     },
+     {
+      "entree": "10\n5",
+      "attendu": "Total : 50 €"
+     }
+    ],
+    "indices": [
+     "Deux input, chacun avec int(...).",
+     "print(\"Total :\", prix * quantite, \"€\")"
+    ],
+    "id": "p4e7"
+   },
+   {
+    "titre": "Plus dur : la moyenne",
+    "enonce": "Écris un programme qui demande <strong>deux notes</strong> et affiche leur moyenne. Exemple avec 12 et 15 :<pre class=\"sortie\">Moyenne : 13.5</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "12\n15",
+      "attendu": "Moyenne : 13.5"
+     },
+     {
+      "entree": "10\n16",
+      "attendu": "Moyenne : 13.0"
+     }
+    ],
+    "indices": [
+     "La moyenne, c'est (a + b) / 2 : attention aux parenthèses !",
+     "Sans parenthèses, Python ne divise que b par 2."
+    ],
+    "exige": [
+     {
+      "motif": "\\(\\s*\\w+\\s*\\+\\s*\\w+\\s*\\)\\s*/\\s*2",
+      "message": "Mets des parenthèses : (a + b) / 2."
+     }
+    ],
+    "id": "p4e8"
+   },
+   {
+    "titre": "Plus dur : l'âge en mois",
+    "enonce": "Écris un programme qui demande l'âge et affiche l'âge en mois. Exemple avec 15 :<pre class=\"sortie\">Tu as environ 180 mois</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "15",
+      "attendu": "Tu as environ 180 mois"
+     },
+     {
+      "entree": "12",
+      "attendu": "Tu as environ 144 mois"
+     }
+    ],
+    "indices": [
+     "Une année = 12 mois.",
+     "print(\"Tu as environ\", age * 12, \"mois\")"
+    ],
+    "id": "p4e9"
+   },
+   {
+    "titre": "Plus dur : prénom et âge",
+    "enonce": "Écris un programme qui demande le <strong>prénom</strong>, puis l'<strong>âge</strong>, et affiche (exemple avec Lina et 15) :<pre class=\"sortie\">Lina aura 16 ans l'an prochain</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "Lina\n15",
+      "attendu": "Lina aura 16 ans l'an prochain"
+     },
+     {
+      "entree": "Adam\n14",
+      "attendu": "Adam aura 15 ans l'an prochain"
+     }
+    ],
+    "indices": [
+     "Le prénom reste du texte : pas de int pour lui.",
+     "L'âge, lui, a besoin de int(...) pour faire + 1."
+    ],
+    "id": "p4e10"
    }
   ]
  },
