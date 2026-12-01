@@ -323,6 +323,15 @@ table.trace th { background: var(--fond); font-size: .85rem; }
 <script src="commun.js?v=20261110f"></script>
 <script>
 "use strict";
+/* Python pas à pas terminé ? (drapeau posé par l'accueil, ou progression de ce poste) */
+function pasapasFini(id) {
+  try {
+    const f = JSON.parse(localStorage.getItem("pypasapas:" + id) || "null");
+    if (f && f.fini) return true;
+    const r = (JSON.parse(localStorage.getItem("pyentr:" + id) || "{}").reussis || []).filter(x => /^p[1-6]e[1-6]$/.test(x));
+    return new Set(r).size >= 36;
+  } catch { return true; }
+}
 const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
 const DEMO = !URL_SERVEUR;
 const ENTR = false, LIEN_ENTR = "entrainement-algo.html";
@@ -434,6 +443,8 @@ function initConnexion() {
   $("champ-code").hidden = DEMO;
   $("c-code").required = !DEMO;
   const session = local.lire("pyclasse:session", null);
+  // Python pas à pas d'abord : les autres exercices se débloquent quand les 36 étapes sont réussies.
+  if (session && !DEMO && !pasapasFini(session.id)) { location.replace("pasapas.html"); return; }
   if (session) { ouvrir(session, null); return; }
   if (!DEMO) { location.replace("index.html"); return; }
   $("form-connexion").addEventListener("submit", async ev => {
