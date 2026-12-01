@@ -1,4 +1,4 @@
-/* Python pas à pas — 44 petits exercices progressifs (2nde SNT). PAS NOTÉ. Généré par pasapas.py. */
+/* Python pas à pas — 52 petits exercices progressifs (2nde SNT). PAS NOTÉ. Généré par pasapas.py. */
 window.PARCOURS_PASAPAS = [
  {
   "id": "p1",
@@ -757,6 +757,134 @@ window.PARCOURS_PASAPAS = [
      }
     ],
     "id": "p5e6"
+   },
+   {
+    "titre": "Plus dur : le mot de passe",
+    "enonce": "Écris un programme qui demande le mot de passe. Si c'est <code>snt2026</code>, il affiche <code>Accès autorisé</code>, sinon <code>Accès refusé</code>.",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "snt2026",
+      "attendu": "Accès autorisé"
+     },
+     {
+      "entree": "1234",
+      "attendu": "Accès refusé"
+     },
+     {
+      "entree": "SNT2026",
+      "attendu": "Accès refusé"
+     }
+    ],
+    "indices": [
+     "Le mot de passe est du texte : pas de int.",
+     "Pour tester l'égalité, on écrit deux signes égal : ==",
+     "if mdp == \"snt2026\":"
+    ],
+    "exige": [
+     {
+      "motif": "==",
+      "message": "Teste l'égalité avec ==."
+     }
+    ],
+    "id": "p5e7"
+   },
+   {
+    "titre": "Plus dur : le plus grand",
+    "enonce": "Écris un programme qui demande <strong>deux nombres</strong> et affiche le plus grand des deux (3 et 8 → 8).",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "3\n8",
+      "attendu": "8"
+     },
+     {
+      "entree": "9\n2",
+      "attendu": "9"
+     },
+     {
+      "entree": "5\n5",
+      "attendu": "5"
+     }
+    ],
+    "indices": [
+     "Si a est plus grand que b, on affiche a ; sinon on affiche b.",
+     "if a > b:"
+    ],
+    "exige": [
+     {
+      "motif": "\\bif\\b",
+      "message": "Utilise if."
+     },
+     {
+      "motif": "\\belse\\b",
+      "message": "Utilise else."
+     }
+    ],
+    "id": "p5e8"
+   },
+   {
+    "titre": "Plus dur : la réduction",
+    "enonce": "Le magasin enlève <strong>10 €</strong> si le prix est d'au moins 50 €. Écris un programme qui demande le prix et affiche le prix à payer (60 → 50, 30 → 30).",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "60",
+      "attendu": "50"
+     },
+     {
+      "entree": "30",
+      "attendu": "30"
+     },
+     {
+      "entree": "50",
+      "attendu": "40"
+     }
+    ],
+    "indices": [
+     "Ici pas besoin de else : si le prix est petit, on ne change rien.",
+     "Le print n'est PAS décalé : il s'exécute dans tous les cas."
+    ],
+    "exige": [
+     {
+      "motif": "\\bif\\b",
+      "message": "Utilise if."
+     }
+    ],
+    "id": "p5e9"
+   },
+   {
+    "titre": "Plus dur : le cinéma",
+    "enonce": "Écris un programme qui demande l'âge. Avant 12 ans, il affiche <code>Tarif enfant : 5 €</code>, sinon <code>Plein tarif : 9 €</code>.",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "8",
+      "attendu": "Tarif enfant : 5 €"
+     },
+     {
+      "entree": "12",
+      "attendu": "Plein tarif : 9 €"
+     },
+     {
+      "entree": "30",
+      "attendu": "Plein tarif : 9 €"
+     }
+    ],
+    "indices": [
+     "« Avant 12 ans » : age < 12. À 12 ans, c'est déjà le plein tarif."
+    ],
+    "exige": [
+     {
+      "motif": "\\bif\\b",
+      "message": "Utilise if."
+     },
+     {
+      "motif": "\\belse\\b",
+      "message": "Utilise else."
+     }
+    ],
+    "id": "p5e10"
    }
   ]
  },
@@ -870,6 +998,103 @@ window.PARCOURS_PASAPAS = [
      "Une ligne décalée est répétée. Enlève le décalage de print(\"Fin\")."
     ],
     "id": "p6e6"
+   },
+   {
+    "titre": "Plus dur : le compte à rebours",
+    "enonce": "Avec une boucle <code>for</code>, affiche 5, 4, 3, 2, 1, puis <code>Décollage !</code><pre class=\"sortie\">5\n4\n3\n2\n1\nDécollage !</pre>",
+    "depart": "for i in range(1, 6):\n    print(i)\n",
+    "tests": [
+     {
+      "entree": "",
+      "attendu": "5\n4\n3\n2\n1\nDécollage !"
+     }
+    ],
+    "indices": [
+     "Quand i vaut 1, il faut afficher 5 ; quand i vaut 2, il faut afficher 4… Quel calcul fait ça ?",
+     "print(6 - i)",
+     "Décollage ! n'est affiché qu'une fois : pas décalé."
+    ],
+    "exige": [
+     {
+      "motif": "\\bfor\\b",
+      "message": "Utilise une boucle for."
+     }
+    ],
+    "id": "p6e7"
+   },
+   {
+    "titre": "Plus dur : les carrés",
+    "enonce": "Avec une boucle <code>for</code>, affiche les carrés des nombres de 1 à 5 :<pre class=\"sortie\">1\n4\n9\n16\n25</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "",
+      "attendu": "1\n4\n9\n16\n25"
+     }
+    ],
+    "indices": [
+     "i va de 1 à 5 : range(1, 6).",
+     "Le carré de i, c'est i * i."
+    ],
+    "exige": [
+     {
+      "motif": "\\bfor\\b",
+      "message": "Utilise une boucle for."
+     }
+    ],
+    "id": "p6e8"
+   },
+   {
+    "titre": "Plus dur : combien de bips ?",
+    "enonce": "Écris un programme qui demande un nombre, puis affiche <code>Bip</code> autant de fois (3 → trois Bip).",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "3",
+      "attendu": "Bip\nBip\nBip"
+     },
+     {
+      "entree": "1",
+      "attendu": "Bip"
+     }
+    ],
+    "indices": [
+     "Le nombre tapé va dans range(...) : range(n).",
+     "N'oublie pas int(...) autour de input."
+    ],
+    "exige": [
+     {
+      "motif": "\\bfor\\b",
+      "message": "Utilise une boucle for."
+     }
+    ],
+    "id": "p6e9"
+   },
+   {
+    "titre": "Plus dur : la table choisie",
+    "enonce": "Écris un programme qui demande un nombre et affiche sa table de multiplication de 1 à 10. Exemple avec 7 :<pre class=\"sortie\">7 x 1 = 7\n7 x 2 = 14\n…\n7 x 10 = 70</pre>",
+    "depart": "",
+    "tests": [
+     {
+      "entree": "7",
+      "attendu": "7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63\n7 x 10 = 70"
+     },
+     {
+      "entree": "3",
+      "attendu": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27\n3 x 10 = 30"
+     }
+    ],
+    "indices": [
+     "i va de 1 à 10 : range(1, 11).",
+     "print(n, \"x\", i, \"=\", n * i)"
+    ],
+    "exige": [
+     {
+      "motif": "\\bfor\\b",
+      "message": "Utilise une boucle for."
+     }
+    ],
+    "id": "p6e10"
    }
   ]
  }

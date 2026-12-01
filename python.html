@@ -294,7 +294,7 @@ function pasapasFini(id) {
     const f = JSON.parse(localStorage.getItem("pypasapas:" + id) || "null");
     if (f && f.fini) return true;
     const r = (JSON.parse(localStorage.getItem("pyentr:" + id) || "{}").reussis || []).filter(x => /^p[1-6]e\d+$/.test(x));
-    return new Set(r).size >= 44;
+    return new Set(r).size >= 52;
   } catch { return true; }
 }
 const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
