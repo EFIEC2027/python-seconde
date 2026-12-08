@@ -51,6 +51,10 @@ h1, h2 { font-family: var(--f-titre); line-height: 1.15; margin: 0; text-wrap: b
 .symboles span { font-size: .9rem; opacity: .8; margin-right: .2rem; }
 .symboles button { font: 700 1.25rem/1 ui-monospace, Menlo, Consolas, monospace; min-width: 2.6rem; padding: .45rem .6rem; border-radius: 8px; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; user-select: text; }
 .symboles button:hover { background: rgba(127,127,127,.15); }
+.saisie { display: grid; gap: .4rem; margin-top: .5rem; }
+.saisie label { font-weight: 700; }
+.saisie div { display: flex; gap: .5rem; }
+.saisie input { flex: 1; font: 1.05rem ui-monospace, Menlo, Consolas, monospace; padding: .5rem .7rem; border-radius: 8px; border: 2px solid #2f6fdb; }
 #cs-regles-plus { background: #fff4cc; color: #3d3313; border: 2px solid #e6c35c; border-radius: 10px; padding: .8rem 1rem .8rem 2rem; font-size: 1.02rem; }
 @media (prefers-color-scheme: dark) { #cs-regles-plus { background: #3b3420; color: #f3e6bf; border-color: #8a7330; } }
 .fiche { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; background: var(--fond); border-radius: 10px; padding: .8rem 1rem; }
@@ -251,6 +255,10 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
         <div class="console" id="console" hidden>
           <div class="console-tete">Ce que ton programme affiche</div>
           <pre id="sortie"></pre>
+          <form class="saisie" id="saisie" hidden autocomplete="off">
+            <label for="saisie-champ">Ton programme attend une réponse : tape-la puis appuie sur Entrée.</label>
+            <div><input id="saisie-champ" spellcheck="false"><button class="bouton" type="submit">Valider</button></div>
+          </form>
           <div class="message" id="message" hidden></div>
         </div>
       </div>
@@ -629,6 +637,7 @@ function afficherQuestion(i) {
       b.addEventListener("click", () => insererSigne(c)); sy.appendChild(b); });
   }
   $("console").hidden = true;
+  $("saisie").hidden = true; execEnCours = false; $("b-executer").disabled = false;
   if (code) {
     const r = S.reponses[i];
     editeur.setValue(r !== undefined && String(r).trim() ? r : (q.depart || ""));
@@ -665,13 +674,27 @@ async function executer() {
   $("console").hidden = false;
   $("sortie").textContent = "…";
   $("message").hidden = true;
-  const r = await python.lancer({ code: editeur.getValue(), entree: "", echo: true });
+  S.saisies = [];
+  await relancer();
+}
+/* input « pour de vrai » : quand le programme attend une réponse, l'élève la tape ; on relance alors le programme
+   depuis le début avec toutes les réponses déjà données (le résultat est le même qu'en vrai). */
+async function relancer() {
+  $("saisie").hidden = true;
+  const code = editeur.getValue();
+  const r = await python.lancer({ code, entree: S.saisies.join("\n"), echo: true });
   $("sortie").textContent = r.sortie || (r.erreur ? "(rien n'a été affiché)" : "(le programme n'affiche rien)");
+  if (r.erreur && r.erreur.type === "EOFError" && /plus d'entrée/.test(r.erreur.message || "") && S.saisies.length < 30) {
+    $("saisie").hidden = false; $("saisie-champ").value = ""; $("saisie-champ").focus();
+    $("console").scrollIntoView({ block: "nearest" });
+    return;   // on attend la réponse de l'élève
+  }
   const m = VERIF.messageErreur(r.erreur);
   if (m) { $("message").textContent = "Problème : " + m.texte; $("message").hidden = false; }
   $("b-executer").disabled = false;
   execEnCours = false;
 }
+$("saisie").addEventListener("submit", e => { e.preventDefault(); if (!execEnCours || S.verrouille) return; S.saisies.push($("saisie-champ").value); relancer(); });
 $("b-executer").addEventListener("click", executer);
 
 /* ---------- Chronomètre ---------- */
