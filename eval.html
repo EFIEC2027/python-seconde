@@ -47,6 +47,10 @@ h1, h2 { font-family: var(--f-titre); line-height: 1.15; margin: 0; text-wrap: b
 .erreur { color: var(--ko); background: var(--ko-doux); border-radius: 8px; padding: .6rem .8rem; }
 .regles { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
 .regles strong { color: var(--ko); }
+.symboles { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .2rem 0; }
+.symboles span { font-size: .9rem; opacity: .8; margin-right: .2rem; }
+.symboles button { font: 700 1.25rem/1 ui-monospace, Menlo, Consolas, monospace; min-width: 2.6rem; padding: .45rem .6rem; border-radius: 8px; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; user-select: text; }
+.symboles button:hover { background: rgba(127,127,127,.15); }
 #cs-regles-plus { background: #fff4cc; color: #3d3313; border: 2px solid #e6c35c; border-radius: 10px; padding: .8rem 1rem .8rem 2rem; font-size: 1.02rem; }
 @media (prefers-color-scheme: dark) { #cs-regles-plus { background: #3b3420; color: #f3e6bf; border-color: #8a7330; } }
 .fiche { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; background: var(--fond); border-radius: 10px; padding: .8rem 1rem; }
@@ -200,7 +204,7 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
     <ul class="regles">
       <li>L'évaluation s'affiche <strong>en plein écran</strong>.</li>
       <li>Si tu quittes la page (autre onglet, autre fenêtre, touche <kbd>Échap</kbd>, rechargement), ton évaluation est <strong>bloquée</strong> et ton professeur est prévenu.</li>
-      <li>Le copier-coller est désactivé.</li>
+      <li id="cs-regle-coller">Le copier-coller est désactivé.</li>
       <li id="cs-regle-code">Tu peux <strong>exécuter</strong> ton code autant que tu veux. Tu ne sauras pas si ta réponse est juste : c'est ton professeur qui verra les résultats.</li>
       <li>Tes réponses sont enregistrées au fur et à mesure. À la fin du temps, la copie est rendue automatiquement.</li>
     </ul>
@@ -236,6 +240,7 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
         <div id="q-code" hidden>
           <div class="editeur"><textarea id="code"></textarea></div>
         </div>
+        <div class="symboles" id="symboles" hidden></div>
         <div class="actions">
           <button class="bouton" id="b-executer" type="button" hidden>Exécuter</button>
           <button class="bouton" id="b-depart" type="button" hidden>Revenir au code de départ</button>
@@ -293,7 +298,7 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="config.js?v=20261014c"></script>
-<script src="evaluations.js?v=20261125c"></script>
+<script src="evaluations.js?v=20261208a"></script>
 <script src="verif.js?v=20261014c"></script>
 <script src="schema.js?v=20261014c"></script>
 <script>
@@ -378,7 +383,8 @@ function generateur(g) {
 function tirerQuestions(brutes) {
   const alea = generateur(graine(S.eleve.id + ":" + S.meta.id));
   const ordre = brutes.map((_, i) => i);
-  for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
+  // ordreFixe : les questions gardent leur ordre (faciles d'abord) ; on tire quand même le mélange pour garder les mêmes versions.
+  for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); if (!S.meta.ordreFixe) [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
   return ordre.map(k => {
     const q = brutes[k], v = Math.floor(alea() * q.variantes.length);
     const choisie = { ...q.variantes[v], points: q.points, titre: q.titre, num: k + 1, version: "ABCDEFGH"[v] };
@@ -483,11 +489,12 @@ function info(titre, texte) {
 function consignes() {
   $("cs-titre").textContent = S.meta.titre;
   $("cs-eleve").textContent = `${S.eleve.prenom} · ${S.eleve.classe}`;
-  const dureeTxt = S.bonus ? `${S.meta.duree} min + ${fmtMin(S.bonus)} de temps supplémentaire${S.tiers ? " (tiers-temps)" : ""}` : `${S.meta.duree} min`;
+  const dureeTxt = S.bonus ? `${fmtMin(S.meta.duree)} + ${fmtMin(S.bonus)} de temps supplémentaire${S.tiers ? " (tiers-temps)" : ""}, soit ${fmtMin(S.meta.duree + S.bonus)}` : fmtMin(S.meta.duree);
   $("cs-duree").textContent = S.reprise ? `${dureeTxt} (déjà commencée)` : dureeTxt;
   $("cs-questions").textContent = `${S.meta.nb} questions · ${S.meta.total} points`;
   // Consignes propres à cette évaluation (affichées en premier, en évidence).
   $("cs-regles-plus").hidden = !(S.meta.consignes || []).length;
+  $("cs-regle-coller").innerHTML = S.meta.copierColler ? "Le <strong>copier-coller est autorisé</strong> dans la page (<kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>) : il ne bloque pas ton évaluation." : "Le copier-coller est désactivé.";
   $("cs-regle-code").hidden = !(S.questions || []).some(q => q.type === "code");
   $("cs-regles-plus").innerHTML = (S.meta.consignes || []).map(c => `<li>${c}</li>`).join("");
   $("b-commencer").textContent = S.reprise ? "Reprendre l'évaluation" : "Commencer l'évaluation";
@@ -538,7 +545,7 @@ const editeur = CodeMirror.fromTextArea($("code"), {
     "Ctrl-Enter": () => executer(), "Cmd-Enter": () => executer()
   }
 });
-editeur.on("beforeChange", (cm, ch) => { if (ch.origin === "paste" || ch.origin === "drop") ch.cancel(); });
+editeur.on("beforeChange", (cm, ch) => { if (ch.origin === "drop" || (ch.origin === "paste" && !(S.meta && S.meta.copierColler))) ch.cancel(); });
 editeur.on("change", () => { const q = S.questions[S.actuelle]; if (q && q.type === "code") { S.reponses[S.actuelle] = editeur.getValue(); modifie(); } });
 $("q-reponse").addEventListener("input", () => { S.reponses[S.actuelle] = $("q-reponse").value; modifie(); });
 function modifie() { S.modifie = true; sauverLocal(); dessinerListe(); }
@@ -612,6 +619,15 @@ function afficherQuestion(i) {
   $("q-code").hidden = !code;
   $("b-executer").hidden = !code;
   $("b-depart").hidden = !code;
+  // Signes toujours à portée de main (clavier difficile) : un clic les écrit là où est le curseur.
+  const sy = $("symboles"), signes = S.meta.symboles || [];
+  sy.hidden = !signes.length || qcm;
+  if (!sy.hidden && !sy.childElementCount) {
+    sy.innerHTML = "<span>Signes :</span>";
+    signes.forEach(c => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.title = `Écrire « ${c} »`;
+      b.addEventListener("mousedown", e => e.preventDefault());
+      b.addEventListener("click", () => insererSigne(c)); sy.appendChild(b); });
+  }
   $("console").hidden = true;
   if (code) {
     const r = S.reponses[i];
@@ -627,6 +643,14 @@ function afficherQuestion(i) {
   $("b-suiv").hidden = i === S.questions.length - 1;
   dessinerListe();
   $("question").scrollTop = 0;
+}
+function insererSigne(c) {
+  const q = S.questions[S.actuelle];
+  if (!q || S.verrouille) return;
+  if (q.type === "code") { editeur.replaceSelection(c); editeur.focus(); return; }
+  const t = $("q-reponse"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+  t.value = t.value.slice(0, a) + c + t.value.slice(b); t.focus(); t.selectionStart = t.selectionEnd = a + c.length;
+  S.reponses[S.actuelle] = t.value; modifie();
 }
 $("b-prec").addEventListener("click", () => afficherQuestion(Math.max(0, S.actuelle - 1)));
 $("b-suiv").addEventListener("click", () => afficherQuestion(Math.min(S.questions.length - 1, S.actuelle + 1)));
@@ -693,11 +717,17 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) incid
 window.addEventListener("blur", () => setTimeout(() => { if (!document.hasFocus()) incident(document.hidden ? "onglet" : "fenetre"); }, 300));
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) incident("plein_ecran"); });
 window.addEventListener("beforeunload", e => { if (S.actif && !S.termine) { e.preventDefault(); e.returnValue = ""; } });
-["copy", "cut", "paste", "contextmenu", "dragstart", "drop"].forEach(t => document.addEventListener(t, e => { if (S.actif && !S.termine) e.preventDefault(); }, true));
+// Copier-coller : interdit, sauf pour une évaluation qui l'autorise (dans la page seulement : sortir de la page bloque toujours).
+["copy", "cut", "paste", "contextmenu", "dragstart", "drop"].forEach(t => document.addEventListener(t, e => {
+  if (!S.actif || S.termine) return;
+  if (S.meta && S.meta.copierColler && ["copy", "cut", "paste"].includes(t)) return;
+  e.preventDefault();
+}, true));
 document.addEventListener("keydown", e => {
   if (!S.actif || S.termine) return;
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
-  if (k === "f12" || (ctrl && e.shiftKey && ["i", "j", "c"].includes(k)) || (ctrl && ["u", "s", "p", "v", "c", "x", "o"].includes(k))) {
+  const coller = S.meta && S.meta.copierColler && !e.shiftKey && ["v", "c", "x"].includes(k);
+  if (k === "f12" || (ctrl && e.shiftKey && ["i", "j", "c"].includes(k)) || (ctrl && !coller && ["u", "s", "p", "v", "c", "x", "o"].includes(k))) {
     e.preventDefault(); e.stopPropagation();
   }
 }, true);
