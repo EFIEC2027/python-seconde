@@ -716,7 +716,7 @@ function tic() {
 // Le professeur peut accorder du temps supplémentaire pendant l'épreuve : on relit le serveur toutes les 30 s.
 setInterval(async () => {
   if (!S.debut || S.termine || !S.eleve) return;
-  try { const d = await appelGet({ action: "evalEtat", id: S.eleve.id, code: S.eleve.code }); if (d && d.eval && d.eval.id === S.meta.id) S.bonus = (d.tiers ? S.meta.duree / 3 : d.eval.manuel ? (Number(d.eval.bonus) || 0) : 0); } catch {}
+  try { const d = await appelGet({ action: "evalEtat", id: S.eleve.id, code: S.eleve.code }); if (d && d.eval && d.eval.id === S.meta.id) { S.bonus = (d.tiers ? S.meta.duree / 3 : d.eval.manuel ? (Number(d.eval.bonus) || 0) : 0); if (d.eval.verrouille && S.actif && !S.verrouille && !S.termine) verrouiller(null, true); } } catch {}
 }, 30000);
 
 /* ---------- Surveillance ---------- */
