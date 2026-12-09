@@ -317,7 +317,7 @@ table.trace th { background: var(--fond); font-size: .85rem; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="config.js?v=20261014d"></script>
-<script src="entrainement.js?v=20261117c"></script>
+<script src="entrainement.js?v=20261209a"></script>
 <script src="schema.js?v=20261014d"></script>
 <script>window.PARCOURS = window.PARCOURS_ENTRAINEMENT_ALGO;</script>
 <script src="verif.js?v=20261014d"></script>
@@ -444,8 +444,6 @@ function initConnexion() {
   $("champ-code").hidden = DEMO;
   $("c-code").required = !DEMO;
   const session = local.lire("pyclasse:session", null);
-  // Python pas à pas d'abord : les autres exercices se débloquent quand les 36 étapes sont réussies.
-  if (session && !DEMO && !pasapasFini(session.id)) { location.replace("pasapas.html"); return; }
   if (session) { ouvrir(session, null); return; }
   if (!DEMO) { location.replace("index.html"); return; }
   $("form-connexion").addEventListener("submit", async ev => {
