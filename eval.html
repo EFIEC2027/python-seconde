@@ -469,12 +469,15 @@ async function charger() {
     S.debut = d.eval.debut;
     S.bonus = (d.tiers ? S.meta.duree / 3 : d.eval.manuel ? (Number(d.eval.bonus) || 0) : 0); S.tiers = !!d.tiers;
     const l = local.lire(cleLocale(), {});
-    const duServeur = d.eval.reponses && d.eval.reponses.version === S.meta.iv ? d.eval.reponses.reponses : {};
+    const duServeur = d.eval.reponses && (d.eval.reponses.version === S.meta.iv || d.eval.reponses.depuisRendu) ? d.eval.reponses.reponses : {};
     const enLocal = l.version === S.meta.iv ? (l.reponses || {}) : {};
     S.reponses = Object.assign({}, duServeur, enLocal);
     if (l.version !== S.meta.iv) l.file = [];
     S.file = l.file || [];
     S.reprise = !!S.debut;
+    // Copie rouverte par le professeur : réponses gardées, « minutes » de plus à partir de la reprise.
+    S.prolong = d.eval.reprise || null;
+    S.premiereReprise = !!(S.prolong && !S.prolong.debut);
     S.verrouille = !!d.eval.verrouille;
     S.incidentsServeur = Number(d.eval.incidents) || 0; S.incidentsLocaux = S.incidentsServeur;
     consignes();
@@ -498,7 +501,7 @@ function consignes() {
   $("cs-titre").textContent = S.meta.titre;
   $("cs-eleve").textContent = `${S.eleve.prenom} · ${S.eleve.classe}`;
   const dureeTxt = S.bonus ? `${fmtMin(S.meta.duree)} + ${fmtMin(S.bonus)} de temps supplémentaire${S.tiers ? " (tiers-temps)" : ""}, soit ${fmtMin(S.meta.duree + S.bonus)}` : fmtMin(S.meta.duree);
-  $("cs-duree").textContent = S.reprise ? `${dureeTxt} (déjà commencée)` : dureeTxt;
+  $("cs-duree").textContent = S.prolong ? `${S.prolong.minutes} min de plus : ton professeur a rouvert ta copie, tes réponses sont gardées` : S.reprise ? `${dureeTxt} (déjà commencée)` : dureeTxt;
   $("cs-questions").textContent = `${S.meta.nb} questions · ${S.meta.total} points`;
   // Consignes propres à cette évaluation (affichées en premier, en évidence).
   $("cs-regles-plus").hidden = !(S.meta.consignes || []).length;
@@ -527,11 +530,12 @@ $("b-commencer").addEventListener("click", async () => {
   const ok = await pleinEcran();
   if (!ok) { csErr.textContent = "Le plein écran est obligatoire. Utilise Chrome, Edge ou Firefox sur un ordinateur, puis réessaie."; csErr.hidden = false; return; }
   $("b-commencer").disabled = true;
-  if (!S.debut) {
+  if (!S.debut || (S.prolong && !S.prolong.debut)) {
     try {
       const d = await appelPost({ action: "evalEvenement", id: S.eleve.id, code: S.eleve.code, evaluation: S.meta.id, type: "debut" });
       if (!d.ok) throw new Error(d.erreur);
       S.debut = d.debut;
+      if (S.prolong && d.debutReprise) S.prolong.debut = d.debutReprise;
     } catch (e) {
       csErr.textContent = e.message === "fermee" ? "L'évaluation vient d'être fermée par ton professeur." : "Impossible de démarrer : vérifie la connexion puis réessaie.";
       csErr.hidden = false;
@@ -571,7 +575,7 @@ function demarrerEpreuve() {
   setInterval(() => { if (S.modifie && !S.termine) { S.modifie = false; evenement("sauvegarde", { version: S.meta.iv, reponses: S.reponses }); } }, 30000);
   tic();
   if (S.verrouille) verrouiller(null, true);
-  else if (S.reprise) incident("reprise", true);
+  else if (S.reprise && !S.premiereReprise) incident("reprise", true);
 }
 
 function dessinerChoix(q, i) {
@@ -701,7 +705,8 @@ $("b-executer").addEventListener("click", executer);
 const fmtMin = x => { const t = Math.round(x * 60), m = Math.floor(t / 60), s = t % 60; return s ? `${m} min ${String(s).padStart(2, "0")} s` : `${m} min`; };
 function tic() {
   if (!S.debut || S.termine) return;
-  const reste = Math.max(0, S.debut + (S.meta.duree + (S.bonus || 0)) * 60000 - maintenant());
+  const limite = S.prolong && S.prolong.debut ? S.prolong.debut + S.prolong.minutes * 60000 : S.debut + (S.meta.duree + (S.bonus || 0)) * 60000;
+  const reste = Math.max(0, limite - maintenant());
   const m = Math.floor(reste / 60000), s = Math.floor(reste / 1000) % 60;
   $("ep-chrono").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   $("ep-chrono").classList.toggle("bientot", reste < 5 * 60000);
