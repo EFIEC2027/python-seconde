@@ -80,6 +80,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.8rem 16px 4rem; display: gr
 .bonjour p { margin: .3rem 0 0; color: var(--doux); max-width: 60ch; }
 
 .carte-web { border-top: 5px solid #b4462a; margin-top: 1rem; }
+.carte-web.en-tete { margin: 0 0 1.2rem; border: 2px solid #b4462a; border-top-width: 6px; box-shadow: 0 6px 20px rgba(180,70,42,.15); }
 .carte-web .rempli { background: #b4462a !important; }
 .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem; }
 .carte { background: var(--papier); border: 1px solid var(--trait); border-radius: 14px; padding: 1.3rem 1.3rem 1.2rem; display: grid; gap: .9rem; align-content: start; border-top: 6px solid var(--accent); }
@@ -310,7 +311,18 @@ function majProgression(session) {
   document.querySelectorAll(".ferme-note, .pas-a-pas-bandeau").forEach(n => n.remove());
   if (fermeServeur) document.querySelectorAll(".carte.algo .boutons, .carte:not(.algo):not(.evals):not(.mission) .boutons").forEach(z => z.insertAdjacentHTML("beforebegin", '<p class="ferme-note" style="margin:0;color:var(--ko);font-weight:700">🔒 Fermé par ton professeur pour le moment. Tu peux aller dans l\'entraînement.</p>'));
 }
+/* Après l'évaluation finale Python, le web (HTML / CSS) passe en haut de l'accueil. */
+let sessionCourante = null;
+function webEnPremier(id) {
+  try { localStorage.setItem("pyfinale:" + id, "1"); } catch {}
+  const c = document.querySelector(".carte-web"), main = document.querySelector("#app main");
+  if (!c || !main || c.classList.contains("en-tete")) return;
+  c.classList.add("en-tete");
+  c.querySelector(".etape").textContent = "À toi de jouer · Nouveau chapitre";
+  main.prepend(c);
+}
 function depuisServeur(d) {
+  if ((d.evalsRendues || []).includes("python_finale") && sessionCourante) webEnPremier(sessionCourante.id);
   reussisServeur = d.reussis || []; tentesServeur = Object.keys(d.codes || {}); conseilsServeur = d.conseils || []; fermeServeur = !!d.ferme;
 }
 
@@ -335,6 +347,7 @@ async function verifierEval(session) {
       $("mission-etat").textContent = "Mission terminée : ton bilan de compétences a été envoyé à ton professeur.";
       return;
     }
+    if (ev && ev.rendu && ev.id === "python_finale") webEnPremier(session.id);
     if (ev && ev.rendu) {
       etatEval(`<strong></strong><span>Copie rendue.</span>${ev.note != null ? `<span class="note">${String(ev.note).replace(".", ",")} / ${(meta && (meta.bareme || meta.surNote)) || 20}${meta && meta.bareme ? " points bonus" : ""}</span>` : ""}`, "rendu");
     } else if (ev && meta && meta.mode === "mission") {
@@ -362,6 +375,8 @@ function ouvrir(session, serveur) {
   $("nom-eleve").textContent = session.prenom || session.id;
   $("classe-eleve").textContent = session.classe ? " · " + session.classe : "";
   $("bonjour").textContent = `Bonjour ${session.prenom || ""} !`.replace("  ", " ");
+  sessionCourante = session;
+  try { if (localStorage.getItem("pyfinale:" + session.id)) webEnPremier(session.id); } catch {}
   if (serveur) depuisServeur(serveur);
   majProgression(session);
   if (!serveur && !DEMO) {
