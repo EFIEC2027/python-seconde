@@ -99,6 +99,11 @@ pre.arbo { background: var(--code-fond); border: 1px dashed var(--trait); border
 .cm-s-default .cm-property { color: #1d6fb8; }
 .cm-s-default .cm-comment { color: var(--doux); font-style: italic; }
 @media (prefers-color-scheme: dark) { .cm-s-default .cm-tag { color: #79b8f0; } .cm-s-default .cm-attribute { color: #c49af2; } .cm-s-default .cm-string { color: #f0a46a; } .CodeMirror-cursor { border-left-color: #fff; } }
+.exemple-direct { margin: .8rem 0 1.1rem; }
+.exemple-direct .legende { color: var(--doux); font-size: .92rem; }
+.atelier.compact .CodeMirror { height: auto; min-height: 90px; font-size: 14px; }
+.atelier.compact .CodeMirror-scroll { min-height: 90px; }
+.atelier.compact .apercu .rendu { min-height: 110px; height: 110px; }
 .apercu { display: grid; grid-template-rows: auto 1fr; gap: .25rem; }
 .apercu .rendu { height: 100%; min-height: 360px; }
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
@@ -151,7 +156,7 @@ pre.arbo { background: var(--code-fond); border: 1px dashed var(--trait); border
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="config.js?v=20261014d"></script>
-<script src="web.js?v=20261214a"></script>
+<script src="web.js?v=20261214b"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -299,22 +304,19 @@ function vueCours(z, m) {
   m.cours.forEach(b => {
     if (b.t) c.insertAdjacentHTML("beforeend", b.t);
     else if (b.code) c.appendChild(blocCode(b.code));
-    else if (b.ex) {
-      const ex = document.createElement("div"); ex.className = "exemple";
-      const g = document.createElement("div");
-      g.innerHTML = '<p class="etiq">Le code</p>';
-      if (b.ex.css != null) g.insertAdjacentHTML("beforeend", '<p class="etiq">index.html</p>');
-      g.appendChild(blocCode(b.ex.html));
-      if (b.ex.css != null) { g.insertAdjacentHTML("beforeend", '<p class="etiq">style.css</p>'); g.appendChild(blocCode(b.ex.css)); }
-      const essayer = document.createElement("button"); essayer.className = "bouton"; essayer.textContent = "🧪 Modifier dans le bac à sable";
-      essayer.onclick = () => { S.bac = { html: b.ex.html, css: b.ex.css || "", fichiers: b.fichiers }; aller("bac"); };
-      g.appendChild(essayer);
-      const dr = document.createElement("div"); dr.innerHTML = '<p class="etiq">Ce qu\'affiche le navigateur</p>';
-      const f = iframeRendu(); dr.appendChild(f);
-      ex.append(g, dr);
-      if (b.legende) ex.insertAdjacentHTML("beforeend", `<p class="legende">${b.legende}</p>`);
-      c.appendChild(ex);
-      afficher(f, b.ex.html, b.ex.css, { fichiers: b.fichiers }).then(d => ajuster(f, d));
+    else if (b.ex || (b.code && b.code.trim().startsWith("<"))) {
+      // Exemple modifiable en direct (pour tester et démontrer) : le rendu se met à jour à chaque frappe.
+      const ex = b.ex || { html: b.code };
+      const bloc = document.createElement("div"); bloc.className = "exemple-direct"; c.appendChild(bloc);
+      bloc.insertAdjacentHTML("beforeend", '<p class="etiq">✏️ Exemple modifiable : change le code, le rendu suit</p>');
+      const at = atelier(bloc, { html: ex.html, css: ex.css != null ? ex.css : null, fichiers: b.fichiers, compact: true });
+      at.rendre();
+      const barre = document.createElement("div"); barre.className = "actions";
+      const raz = document.createElement("button"); raz.className = "bouton discret"; raz.type = "button"; raz.textContent = "↺ Remettre l'exemple";
+      raz.onclick = () => at.remplacer(ex.html, ex.css != null ? ex.css : null);
+      barre.appendChild(raz);
+      if (b.legende) barre.insertAdjacentHTML("beforeend", `<span class="legende">${b.legende}</span>`);
+      bloc.appendChild(barre);
     }
   });
   const premier = m.exercices.find(e => !S.reussis.has(e.id)) || m.exercices[0];
@@ -411,7 +413,8 @@ function atelier(z, o) {
   a.append(ed, ap);
   const docs = { html: CodeMirror.Doc(o.html || "", "htmlmixed") };
   if (o.css != null) docs.css = CodeMirror.Doc(o.css, "css");
-  const cm = CodeMirror(zoneCm, { value: docs.html, lineNumbers: true, indentUnit: 2, tabSize: 2, lineWrapping: true, extraKeys: { Tab: c => c.replaceSelection("  ") } });
+  if (o.compact) a.classList.add("compact");
+  const cm = CodeMirror(zoneCm, { value: docs.html, lineNumbers: true, viewportMargin: o.compact ? Infinity : 10, indentUnit: 2, tabSize: 2, lineWrapping: true, extraKeys: { Tab: c => c.replaceSelection("  ") } });
   const onglet = (k, nom) => {
     const b = document.createElement("button"); b.type = "button"; b.innerHTML = esc(nom) + (k === "css" && o.cssFige ? ' <span class="fige">(déjà écrit)</span>' : "");
     b.onclick = () => { cm.swapDoc(docs[k]); cm.setOption("readOnly", k === "css" && o.cssFige ? "nocursor" : false); ong.querySelectorAll("button").forEach(x => x.classList.toggle("actif", x === b)); cm.focus(); };
@@ -420,7 +423,7 @@ function atelier(z, o) {
   onglet("html", "index.html").classList.add("actif");
   if (docs.css) onglet("css", o.cssChemin || "style.css");
   let minuterie = null, dernierDoc = null;
-  const rendre = () => afficher(f, docs.html.getValue(), docs.css ? docs.css.getValue() : null, { fichiers: o.fichiers, cssChemin: o.cssChemin }).then(d => { dernierDoc = d; return d; });
+  const rendre = () => afficher(f, docs.html.getValue(), docs.css ? docs.css.getValue() : null, { fichiers: o.fichiers, cssChemin: o.cssChemin }).then(d => { dernierDoc = d; if (o.compact) setTimeout(() => ajuster(f, d), 50); return d; });
   cm.on("changes", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { rendre(); o.auChangement && o.auChangement(); }, 350); });
   setTimeout(() => cm.refresh(), 0);
   return {
