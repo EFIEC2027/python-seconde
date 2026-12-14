@@ -306,7 +306,7 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="config.js?v=20261014c"></script>
-<script src="evaluations.js?v=20261208a"></script>
+<script src="evaluations.js?v=20261214a"></script>
 <script src="verif.js?v=20261014c"></script>
 <script src="schema.js?v=20261014c"></script>
 <script>
@@ -380,7 +380,10 @@ function b64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
 async function dechiffrer(meta, cle) {
   const k = await crypto.subtle.importKey("raw", b64(cle), "AES-GCM", false, ["decrypt"]);
   const clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(meta.iv) }, k, b64(meta.donnees));
-  return JSON.parse(new TextDecoder().decode(clair)).questions;
+  const c = JSON.parse(new TextDecoder().decode(clair));
+  // QCM personnalisé : chaque élève a ses propres questions (fabriquées à partir de son code) ; sinon, les questions communes.
+  if (c.eleves && S.eleve && c.eleves[S.eleve.id]) return c.eleves[S.eleve.id];
+  return c.questions;
 }
 
 /* ---------- Tirage propre à chaque élève ---------- */
@@ -463,7 +466,7 @@ async function charger() {
     S.meta = (window.EVALUATIONS || []).find(e => e.id === d.eval.id);
     if (!S.meta) return info("Page à mettre à jour", "Cette évaluation n'est pas encore sur le site. Préviens ton professeur.");
     if (S.meta.mode === "mission") { location.href = "mission.html"; return; }
-    if (d.eval.rendu) return info("Copie déjà rendue", d.eval.note !== undefined && d.eval.note !== null ? `Tu as déjà rendu ta copie. Ta note : ${virgule(d.eval.note)} / ${S.meta.bareme || 20}${S.meta.bareme ? " points bonus" : ""}.` : "Tu as déjà rendu ta copie pour cette évaluation.");
+    if (d.eval.rendu) return info("Copie déjà rendue", d.eval.note !== undefined && d.eval.note !== null ? `Tu as déjà rendu ta copie. Ta note : ${virgule(d.eval.note)} / ${S.meta.bareme || S.meta.surNote || 20}${S.meta.bareme ? " points bonus" : ""}.` : "Tu as déjà rendu ta copie pour cette évaluation.");
     S.questions = tirerQuestions(await dechiffrer(S.meta, d.eval.cle));
     S.decalage = d.eval.maintenant - Date.now();
     S.debut = d.eval.debut;
@@ -510,7 +513,8 @@ function consignes() {
   $("cs-regles-plus").innerHTML = (S.meta.consignes || []).map(c => `<li>${c}</li>`).join("");
   $("b-commencer").textContent = S.reprise ? "Reprendre l'évaluation" : "Commencer l'évaluation";
   montrer("ecran-consignes");
-  if (!python) {
+  if (!(S.questions || []).some(q => q.type === "code")) { $("cs-python").hidden = true; $("b-commencer").disabled = false; }
+  else if (!python) {
     python = new Python();
     python.pret.then(() => { $("cs-python").hidden = true; $("b-commencer").disabled = false; })
       .catch(() => { $("cs-python").textContent = "Python n'a pas pu se charger. Recharge la page."; });
@@ -835,13 +839,14 @@ async function rendre(auto) {
   $("confirmer").hidden = true;
   info(S.arretSorties ? `Tu es sorti(e) de l'évaluation ${S.meta.maxSorties} fois` : "Correction en cours…", S.arretSorties ? "Ta copie est rendue avec les réponses déjà données : ta note s'arrête ici. Lève la main pour prévenir ton professeur." : "Ne ferme pas la page.");
   $("b-reessayer").hidden = true;
-  await python.pret;
+  if (python) await python.pret;
   const details = [];
   for (let i = 0; i < S.questions.length; i++) details.push(await corrigerQuestion(S.questions[i], S.reponses[i]));
   const total = details.reduce((a, d) => a + d.points, 0);
   const max = details.reduce((a, d) => a + d.max, 0);
   // bareme : note sur un autre total que 20 (ex. mini-test bonus sur 4 points).
-  const note20 = S.meta.bareme ? (max ? Math.round(total / max * S.meta.bareme * 4) / 4 : 0) : sur20(total, max);
+  const echelle = S.meta.bareme || S.meta.surNote;
+  const note20 = echelle ? (max ? Math.round(total / max * echelle * 4) / 4 : 0) : sur20(total, max);
   S.resultat = { total, max, note20, details };
   evenement("rendu", { total, max, note20, details, reponses: S.reponses, auto, fin: maintenant() });
   info("Envoi de ta copie…", "Ne ferme pas la page tant que ce message est affiché.");
@@ -868,7 +873,7 @@ function afficherCorrection() {
   if (!r) return;
   $("fin-titre").textContent = "Copie rendue";
   $("fin-note").textContent = virgule(r.note20);
-  $("fin-sur").textContent = ` / ${S.meta.bareme || 20}`;
+  $("fin-sur").textContent = ` / ${S.meta.bareme || S.meta.surNote || 20}`;
   $("fin-texte").textContent = S.meta.bareme ? `Tu gagnes ${virgule(r.note20)} point${r.note20 > 1 ? "s" : ""} bonus, ajouté${r.note20 > 1 ? "s" : ""} à ta note de l'évaluation sommative (sans dépasser 20). Voici la correction, question par question.` : `Tu as obtenu ${virgule(r.total)} points sur ${r.max}. Voici la correction, question par question.`;
   const zone = $("fin-correction");
   zone.innerHTML = "";

@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Créer un site web : HTML et CSS</title>
+<link rel="icon" type="image/png" href="logo-efi.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+/* Parcours web : modules à gauche, cours + exercice à droite. L'aperçu est une iframe sans script (sandbox). */
+:root {
+  --fond: #eef3f2; --papier: #ffffff; --encre: #13232b; --doux: #56686f; --trait: #d3dfe0;
+  --accent: #b4462a; --accent-fort: #8f3720; --surligne: #f2c230; --surligne-doux: #fbf0c8;
+  --ok: #1d8049; --ok-doux: #dcf1e4; --ko: #b93d2a; --ko-doux: #f8e1dc; --code-fond: #f7faf9;
+  --f-titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-texte: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-code: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fond: #0e171a; --papier: #152126; --encre: #e3ecec; --doux: #93a5aa; --trait: #2a3b41; --accent: #f08a68; --accent-fort: #ffab8e;
+    --surligne-doux: #3b3420; --ok: #52c483; --ok-doux: #173326; --ko: #f07b63; --ko-doux: #3a211c; --code-fond: #111b1f; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.55 var(--f-texte); }
+button, input { font: inherit; color: inherit; }
+code, pre { font-family: var(--f-code); font-size: .9em; }
+:not(pre) > code { background: var(--surligne-doux); padding: .05em .3em; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--f-titre); line-height: 1.15; margin: 0; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--surligne); outline-offset: 2px; }
+.bouton { border: 1.5px solid var(--trait); background: var(--papier); border-radius: 8px; padding: .5rem 1rem; cursor: pointer; font-weight: 700; text-decoration: none; color: var(--encre); display: inline-flex; align-items: center; gap: .4rem; }
+.bouton:hover { border-color: var(--accent); }
+.bouton.plein { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bouton.plein:hover { background: var(--accent-fort); }
+.bouton.discret { border-color: transparent; background: transparent; color: var(--doux); }
+
+#app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+.barre { display: flex; align-items: center; gap: 1rem; padding: .55rem 16px; background: var(--papier); border-bottom: 1px solid var(--trait); flex-wrap: wrap; }
+.barre .marque { font-family: var(--f-titre); font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+.barre .marque img { width: 34px; height: 34px; border-radius: 7px; }
+.barre .marque span { color: var(--accent); }
+.jauge { display: flex; align-items: center; gap: .6rem; flex: 1; min-width: 150px; max-width: 320px; font-size: .9rem; color: var(--doux); }
+.jauge .piste { flex: 1; height: 8px; background: var(--trait); border-radius: 99px; overflow: hidden; }
+.jauge .rempli { height: 100%; background: var(--accent); transition: width .4s; }
+.statut { font-size: .85rem; color: var(--doux); }
+.liens-haut { display: flex; gap: .4rem; flex-wrap: wrap; margin-left: auto; }
+.liens-haut a { font-weight: 700; font-size: .9rem; color: var(--accent); text-decoration: none; border: 1.5px solid var(--trait); border-radius: 8px; padding: .25rem .6rem; }
+.eleve { font-weight: 700; }
+.eleve small { font-weight: 400; color: var(--doux); }
+
+.corps { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 0; }
+#parcours { background: var(--papier); border-right: 1px solid var(--trait); overflow-y: auto; padding: 1rem .75rem 2rem; display: grid; gap: 1rem; align-content: start; }
+.module h2 { font-size: .95rem; display: flex; justify-content: space-between; gap: .5rem; padding-inline: .35rem; }
+.module h2 small { font-family: var(--f-texte); font-weight: 400; color: var(--doux); }
+.module .notion { font-size: .8rem; color: var(--doux); padding-inline: .35rem; margin: .1rem 0 .4rem; }
+.module .lien-cours { display: block; font-size: .85rem; padding: .25rem .4rem; border-radius: 6px; color: var(--accent); text-decoration: none; font-weight: 700; margin-bottom: .3rem; cursor: pointer; border: 0; background: none; text-align: left; width: 100%; }
+.module .lien-cours.actif { background: var(--surligne-doux); }
+.pastilles { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
+.pastille { border: 1.5px solid var(--trait); background: var(--fond); border-radius: 8px; padding: .3rem 0; cursor: pointer; font-family: var(--f-code); font-size: .8rem; }
+.pastille.tente { border-color: var(--surligne); background: var(--surligne-doux); }
+.pastille.reussi { border-color: var(--ok); background: var(--ok-doux); color: var(--ok); font-weight: 700; }
+.pastille.actif { outline: 2.5px solid var(--accent); outline-offset: 1px; }
+.bac-lien { border: 1.5px dashed var(--accent); border-radius: 10px; padding: .55rem .7rem; font-weight: 700; color: var(--accent); background: none; cursor: pointer; text-align: left; }
+
+#vue { overflow-y: auto; padding: 1.4rem 16px 4rem; }
+.contenu { max-width: 1080px; margin-inline: auto; display: grid; gap: 1rem; }
+.surtitre { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; margin: 0 0 .2rem; }
+.contenu h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; }
+.carte { background: var(--papier); border: 1px solid var(--trait); border-radius: 12px; padding: 1rem 1.2rem; }
+.cours p { margin: .5rem 0; max-width: 75ch; }
+.cours pre.code, .bloc-code { background: var(--code-fond); border: 1px solid var(--trait); border-radius: 8px; padding: .6rem .8rem; overflow-x: auto; margin: .5rem 0; white-space: pre; }
+.tab-balises { border-collapse: collapse; margin: .5rem 0; }
+.tab-balises td, .tab-balises th { border-bottom: 1px solid var(--trait); padding: .3rem .8rem .3rem 0; text-align: left; vertical-align: top; }
+.exemple { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; align-items: start; margin: .6rem 0; }
+.exemple .legende { grid-column: 1 / -1; color: var(--doux); font-size: .92rem; margin: -.2rem 0 0; }
+.rendu { width: 100%; border: 1.5px solid var(--trait); border-radius: 8px; background: #fff; min-height: 120px; display: block; }
+.etiq { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); font-weight: 700; margin: 0 0 .25rem; }
+pre.arbo { background: var(--code-fond); border: 1px dashed var(--trait); border-radius: 8px; padding: .5rem .8rem; }
+.enonce { font-size: 1.06rem; }
+.enonce p { margin: .35rem 0; }
+.enonce ul { margin: .3rem 0; }
+
+.atelier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; }
+.editeur { border: 1.5px solid var(--trait); border-radius: 10px; overflow: hidden; background: var(--code-fond); display: grid; grid-template-rows: auto 1fr; }
+.onglets { display: flex; gap: 0; border-bottom: 1px solid var(--trait); }
+.onglets button { border: 0; background: none; padding: .45rem .9rem; cursor: pointer; font-family: var(--f-code); font-size: .85rem; color: var(--doux); border-bottom: 3px solid transparent; }
+.onglets button.actif { color: var(--encre); border-bottom-color: var(--accent); font-weight: 700; }
+.onglets button .fige { font-size: .75rem; }
+.CodeMirror { height: 360px; font-family: var(--f-code); font-size: 14.5px; line-height: 1.55; background: var(--code-fond); color: var(--encre); }
+.CodeMirror-gutters { background: var(--code-fond); border-right: 1px solid var(--trait); }
+.cm-s-default .cm-tag { color: #1d6fb8; font-weight: 600; }
+.cm-s-default .cm-attribute { color: #7a4fb0; }
+.cm-s-default .cm-string { color: #a4561c; }
+.cm-s-default .cm-property { color: #1d6fb8; }
+.cm-s-default .cm-comment { color: var(--doux); font-style: italic; }
+@media (prefers-color-scheme: dark) { .cm-s-default .cm-tag { color: #79b8f0; } .cm-s-default .cm-attribute { color: #c49af2; } .cm-s-default .cm-string { color: #f0a46a; } .CodeMirror-cursor { border-left-color: #fff; } }
+.apercu { display: grid; grid-template-rows: auto 1fr; gap: .25rem; }
+.apercu .rendu { height: 100%; min-height: 360px; }
+.actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.resultats { display: grid; gap: .35rem; }
+.res { border-radius: 8px; padding: .45rem .7rem; font-size: .95rem; }
+.res.ok { background: var(--ok-doux); color: var(--ok); }
+.res.ko { background: var(--ko-doux); color: var(--ko); }
+.bravo { background: var(--ok-doux); color: var(--ok); border-radius: 10px; padding: .7rem 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.indice { background: var(--surligne-doux); border-radius: 8px; padding: .5rem .8rem; white-space: pre-wrap; font-family: var(--f-code); font-size: .9rem; }
+.choix-qcm { display: grid; gap: .5rem; }
+.choix-qcm button { text-align: left; border: 1.5px solid var(--trait); background: var(--papier); border-radius: 10px; padding: .65rem .9rem; cursor: pointer; }
+.choix-qcm button:hover { border-color: var(--accent); }
+.choix-qcm button.bon { border-color: var(--ok); background: var(--ok-doux); }
+.choix-qcm button.faux { border-color: var(--ko); background: var(--ko-doux); }
+.choix-rendus { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .7rem; }
+.choix-rendus button { border: 2px solid var(--trait); border-radius: 12px; background: var(--papier); padding: .5rem; cursor: pointer; display: grid; gap: .35rem; text-align: left; }
+.choix-rendus button:hover { border-color: var(--accent); }
+.choix-rendus button.bon { border-color: var(--ok); background: var(--ok-doux); }
+.choix-rendus button.faux { border-color: var(--ko); background: var(--ko-doux); }
+.choix-rendus .rendu { pointer-events: none; height: 170px; }
+.cible { display: grid; gap: .25rem; }
+.cible .rendu { height: 190px; }
+#ecran-attente { display: grid; place-items: center; height: 100%; color: var(--doux); }
+@media (max-width: 900px) {
+  .corps { grid-template-columns: 1fr; }
+  #parcours { border-right: 0; border-bottom: 1px solid var(--trait); max-height: 40vh; }
+  .atelier, .exemple { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="ecran-attente">Chargement…</div>
+<div id="app" hidden>
+  <header class="barre">
+    <div class="marque"><img src="logo-efi.png" alt=""> Créer un site <span>web</span></div>
+    <div class="jauge"><div class="piste"><div class="rempli" id="jauge" style="width:0%"></div></div><span id="jauge-texte">0 / 0</span></div>
+    <span class="statut" id="statut"></span>
+    <nav class="liens-haut"><a href="index.html">← Accueil</a><a href="projet-web.html">🚀 Le projet</a></nav>
+    <span class="eleve" id="eleve"></span>
+  </header>
+  <div class="corps">
+    <aside id="parcours"></aside>
+    <main id="vue"><div class="contenu" id="contenu"></div></main>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="config.js?v=20261014d"></script>
+<script src="web.js?v=20261214a"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
+const DEMO = !URL_SERVEUR;
+const MODULES = window.PARCOURS_WEB;
+const EXOS = MODULES.flatMap((m, im) => m.exercices.map((e, ie) => ({ ...e, module: m, num: `${im + 1}.${ie + 1}` })));
+const IDS = new Set(EXOS.map(e => e.id));
+const local = {
+  lire(c, d) { try { const v = localStorage.getItem(c); return v ? JSON.parse(v) : d; } catch { return d; } },
+  ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch {} },
+  suppr(c) { try { localStorage.removeItem(c); } catch {} }
+};
+const S = { eleve: null, reussis: new Set(), tentes: new Set(), codes: {}, file: [], temps: {}, vue: null, debut: Date.now() };
+const cle = () => "pyweb:" + S.eleve.id;
+function sauver() { local.ecrire(cle(), { reussis: [...S.reussis], tentes: [...S.tentes], codes: S.codes, file: S.file, temps: S.temps }); }
+
+/* ---------- Fichiers virtuels et rendu ---------- */
+function imageSvg(f) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" rx="14" fill="${f.couleur || "#ccc"}"/><circle cx="85" cy="70" r="26" fill="#fff" opacity=".7"/><path d="M0 200 L110 95 L190 165 L240 120 L320 200 Z" fill="#fff" opacity=".45"/><text x="160" y="186" font-family="Arial" font-size="20" text-anchor="middle" fill="#13232b">${esc(f.img)}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function resoudre(base, chemin) {
+  // Chemin relatif à partir du dossier du fichier HTML (comme sur l'ordinateur).
+  if (/^[a-z]+:|^\/\/|^\/|\\/i.test(chemin)) return null;
+  const parts = (base ? base.split("/") : []).concat(chemin.split("/"));
+  const out = [];
+  for (const p of parts) { if (p === "" || p === ".") continue; if (p === "..") { if (!out.length) return null; out.pop(); } else out.push(p); }
+  return out.join("/");
+}
+function construireDoc(html, css, o = {}) {
+  const fichiers = o.fichiers || {}, cssChemin = o.cssChemin || "style.css", dossier = "";
+  const doc = new DOMParser().parseFromString(html || "", "text/html");
+  doc.querySelectorAll("link").forEach(l => {
+    if (!/stylesheet/i.test(l.getAttribute("rel") || "")) { l.remove(); return; }
+    const p = resoudre(dossier, (l.getAttribute("href") || "").trim());
+    if (p !== null && p === cssChemin && css != null) { const st = doc.createElement("style"); st.setAttribute("data-fichier", cssChemin); st.textContent = css; l.replaceWith(st); }
+    else l.setAttribute("href", "about:blank");
+  });
+  doc.querySelectorAll("img").forEach(im => {
+    const src = (im.getAttribute("src") || "").trim();
+    if (/^https?:\/\//i.test(src) || /^data:/i.test(src)) return;
+    const p = resoudre(dossier, src);
+    im.setAttribute("src", p !== null && fichiers[p] ? imageSvg(fichiers[p]) : "x-introuvable:" + encodeURIComponent(src));
+  });
+  doc.querySelectorAll("script, iframe, object, embed").forEach(x => x.remove());
+  if (o.direct && css) { const st = doc.createElement("style"); st.textContent = css; doc.head.appendChild(st); }
+  return "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+}
+function iframeRendu(classe = "rendu") {
+  const f = document.createElement("iframe");
+  f.className = classe; f.setAttribute("sandbox", "allow-same-origin"); f.setAttribute("title", "Rendu");
+  return f;
+}
+function afficher(f, html, css, o) {
+  return new Promise(res => { f.onload = () => res(f.contentDocument); f.srcdoc = construireDoc(html, css, o); });
+}
+function blocCode(txt) { const p = document.createElement("pre"); p.className = "bloc-code"; p.textContent = txt; return p; }
+
+/* ---------- Tests ---------- */
+const norm = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+function valeurAttendue(d, prop, val) {
+  const sonde = d.createElement(prop === "width" ? "img" : "div");
+  sonde.style.setProperty(prop, val); sonde.style.setProperty("display", "block");
+  if (/^border.*width$/.test(prop)) sonde.style.setProperty("border-style", "solid");
+  d.body.appendChild(sonde);
+  const v = d.defaultView.getComputedStyle(sonde).getPropertyValue(prop);
+  sonde.remove();
+  return v;
+}
+async function attendreImages(d) {
+  await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 800); })));
+}
+async function lancerTests(exo, d, html, css) {
+  await attendreImages(d);
+  return exo.tests.map(t => {
+    let ok = true;
+    try {
+      if (t.src) ok = new RegExp(t.src, "i").test(html);
+      else if (t.pas) ok = !new RegExp(t.pas, "i").test(html);
+      else if (t.css) ok = new RegExp(t.css, "i").test(css || "");
+      else {
+        const els = [...d.querySelectorAll(t.s)];
+        if (t.n !== undefined) ok = els.length === t.n;
+        if (ok && t.min !== undefined) ok = els.length >= t.min;
+        if (ok && (t.t || t.a || t.st || t.charge) && !els.length) ok = false;
+        if (ok && t.t) ok = els.some(e => norm(e.textContent).includes(norm(t.t)));
+        if (ok && t.a) ok = els.some(e => Object.entries(t.a).every(([k, r]) => e.hasAttribute(k) && new RegExp(r, "i").test(e.getAttribute(k).trim())));
+        if (ok && t.charge) ok = els.every(e => e.complete && e.naturalWidth > 0);
+        if (ok && t.st) ok = els.every(e => {
+          const cs = d.defaultView.getComputedStyle(e);
+          return Object.entries(t.st).every(([p, v]) => {
+            const lu = cs.getPropertyValue(p);
+            if (p === "font-family") return norm(lu).replace(/["']/g, "").includes(norm(v));
+            return lu === valeurAttendue(d, p, v);
+          });
+        });
+      }
+    } catch { ok = false; }
+    return { ok, m: t.m };
+  });
+}
+
+/* ---------- Parcours (colonne de gauche) ---------- */
+function dessinerParcours() {
+  const z = $("parcours"); z.innerHTML = "";
+  MODULES.forEach((m, im) => {
+    const faits = m.exercices.filter(e => S.reussis.has(e.id)).length;
+    const d = document.createElement("section"); d.className = "module";
+    d.innerHTML = `<h2>${im + 1}. ${esc(m.titre)} <small>${faits}/${m.exercices.length}</small></h2><p class="notion">${esc(m.notion)}</p>`;
+    const lc = document.createElement("button"); lc.className = "lien-cours" + (S.vue === m.id ? " actif" : ""); lc.textContent = "📖 Le cours"; lc.onclick = () => aller(m.id);
+    d.appendChild(lc);
+    const p = document.createElement("div"); p.className = "pastilles";
+    m.exercices.forEach((e, ie) => {
+      const b = document.createElement("button");
+      b.className = "pastille" + (S.reussis.has(e.id) ? " reussi" : S.tentes.has(e.id) ? " tente" : "") + (S.vue === e.id ? " actif" : "");
+      b.textContent = `${im + 1}.${ie + 1}`; b.title = e.titre; b.onclick = () => aller(e.id);
+      p.appendChild(b);
+    });
+    d.appendChild(p); z.appendChild(d);
+  });
+  const bac = document.createElement("button"); bac.className = "bac-lien" + (S.vue === "bac" ? " actif" : ""); bac.textContent = "🧪 Bac à sable : essaie librement";
+  bac.onclick = () => aller("bac"); z.appendChild(bac);
+  const n = EXOS.filter(e => S.reussis.has(e.id)).length;
+  $("jauge").style.width = (100 * n / EXOS.length) + "%"; $("jauge-texte").textContent = `${n} / ${EXOS.length} réussis`;
+}
+function aller(id) { if (location.hash !== "#" + id) location.hash = id; else montrer(id); }
+window.addEventListener("hashchange", () => montrer(location.hash.slice(1)));
+
+/* ---------- Vues ---------- */
+function montrer(id) {
+  if (!id || (!IDS.has(id) && !MODULES.some(m => m.id === id) && id !== "bac")) id = MODULES[0].id;
+  S.vue = id; S.debut = Date.now();
+  const z = $("contenu"); z.innerHTML = ""; $("vue").scrollTop = 0;
+  if (id === "bac") vueBac(z);
+  else if (IDS.has(id)) vueExo(z, EXOS.find(e => e.id === id));
+  else vueCours(z, MODULES.find(m => m.id === id));
+  dessinerParcours();
+}
+function vueCours(z, m) {
+  const im = MODULES.indexOf(m);
+  z.insertAdjacentHTML("beforeend", `<div><p class="surtitre">Partie ${im + 1} · Le cours</p><h1>${esc(m.titre)}</h1></div>`);
+  const c = document.createElement("div"); c.className = "carte cours"; z.appendChild(c);
+  m.cours.forEach(b => {
+    if (b.t) c.insertAdjacentHTML("beforeend", b.t);
+    else if (b.code) c.appendChild(blocCode(b.code));
+    else if (b.ex) {
+      const ex = document.createElement("div"); ex.className = "exemple";
+      const g = document.createElement("div");
+      g.innerHTML = '<p class="etiq">Le code</p>';
+      if (b.ex.css != null) g.insertAdjacentHTML("beforeend", '<p class="etiq">index.html</p>');
+      g.appendChild(blocCode(b.ex.html));
+      if (b.ex.css != null) { g.insertAdjacentHTML("beforeend", '<p class="etiq">style.css</p>'); g.appendChild(blocCode(b.ex.css)); }
+      const essayer = document.createElement("button"); essayer.className = "bouton"; essayer.textContent = "🧪 Modifier dans le bac à sable";
+      essayer.onclick = () => { S.bac = { html: b.ex.html, css: b.ex.css || "", fichiers: b.fichiers }; aller("bac"); };
+      g.appendChild(essayer);
+      const dr = document.createElement("div"); dr.innerHTML = '<p class="etiq">Ce qu\'affiche le navigateur</p>';
+      const f = iframeRendu(); dr.appendChild(f);
+      ex.append(g, dr);
+      if (b.legende) ex.insertAdjacentHTML("beforeend", `<p class="legende">${b.legende}</p>`);
+      c.appendChild(ex);
+      afficher(f, b.ex.html, b.ex.css, { fichiers: b.fichiers }).then(d => ajuster(f, d));
+    }
+  });
+  const premier = m.exercices.find(e => !S.reussis.has(e.id)) || m.exercices[0];
+  const s = document.createElement("div"); s.className = "actions";
+  s.innerHTML = `<button class="bouton plein">Faire les exercices →</button>`;
+  s.firstChild.onclick = () => aller(premier.id);
+  z.appendChild(s);
+}
+function ajuster(f, d) { try { f.style.height = Math.min(420, Math.max(110, d.documentElement.scrollHeight + 8)) + "px"; } catch {} }
+
+function enteteExo(z, exo) {
+  z.insertAdjacentHTML("beforeend", `<div><p class="surtitre">${esc(exo.module.titre)} · exercice ${exo.num}${S.reussis.has(exo.id) ? " · ✓ réussi" : ""}</p><h1>${esc(exo.titre)}</h1></div><div class="carte enonce">${exo.enonce}</div>`);
+}
+function suivant(exo) {
+  const i = EXOS.indexOf(exo);
+  return EXOS.slice(i + 1).find(e => !S.reussis.has(e.id)) || EXOS[i + 1] || null;
+}
+function bravo(z, exo, texte) {
+  const s = suivant(exo);
+  const d = document.createElement("div"); d.className = "bravo";
+  d.innerHTML = `<span>🎉 ${esc(texte || "Bravo, c'est réussi !")}</span>`;
+  if (s) { const b = document.createElement("button"); b.className = "bouton plein"; b.textContent = s.module !== exo.module ? `Partie suivante : ${s.module.titre} →` : "Exercice suivant →"; b.onclick = () => aller(s.module !== exo.module ? s.module.id : s.id); d.appendChild(b); }
+  z.appendChild(d);
+}
+function noter(exo, reussi, ok, total, code) {
+  S.tentes.add(exo.id);
+  if (reussi) S.reussis.add(exo.id);
+  S.temps[exo.id] = (S.temps[exo.id] || 0) + Math.round((Date.now() - S.debut) / 1000); S.debut = Date.now();
+  S.file.push({ t: Date.now(), exo: exo.id, reussi, ok, total, duree: S.temps[exo.id], erreur: reussi ? "" : "web", code: String(code || "").slice(0, 4000) });
+  sauver(); dessinerParcours(); envoyer();
+}
+
+function vueExo(z, exo) {
+  enteteExo(z, exo);
+  if (exo.type === "qcm") return vueQcm(z, exo);
+  if (exo.type === "lire") return vueLire(z, exo);
+  vueCode(z, exo);
+}
+function vueQcm(z, exo) {
+  const c = document.createElement("div"); c.className = "choix-qcm"; z.appendChild(c);
+  const ordre = exo.choix.map((t, i) => i).sort(() => Math.random() - .5);
+  const expl = document.createElement("div");
+  ordre.forEach(i => {
+    const b = document.createElement("button");
+    if (exo.code) b.innerHTML = `<code>${esc(exo.choix[i])}</code>`; else b.textContent = exo.choix[i];
+    b.onclick = () => {
+      const bon = i === exo.bonne;
+      b.classList.add(bon ? "bon" : "faux");
+      noter(exo, bon, bon ? 1 : 0, 1, exo.choix[i]);
+      expl.innerHTML = ""; const r = document.createElement("div"); r.className = "res " + (bon ? "ok" : "ko");
+      r.textContent = bon ? exo.explication : "Pas tout à fait. Relis la question et réessaie."; expl.appendChild(r);
+      if (bon) { c.querySelectorAll("button").forEach(x => x.disabled = true); bravo(expl, exo); }
+    };
+    c.appendChild(b);
+  });
+  z.appendChild(expl);
+}
+function vueLire(z, exo) {
+  const ex = document.createElement("div"); ex.className = "carte";
+  ex.innerHTML = `<p class="etiq">${exo.code.css != null ? "index.html" : "Le code"}</p>`;
+  ex.appendChild(blocCode(exo.code.html));
+  if (exo.code.css != null) { ex.insertAdjacentHTML("beforeend", '<p class="etiq">style.css (relié à la page)</p>'); ex.appendChild(blocCode(exo.code.css)); }
+  z.appendChild(ex);
+  z.insertAdjacentHTML("beforeend", '<p class="etiq">🦊 Clique sur le rendu que le navigateur affiche :</p>');
+  const c = document.createElement("div"); c.className = "choix-rendus"; z.appendChild(c);
+  const expl = document.createElement("div"); z.appendChild(expl);
+  const ordre = exo.choix.map((t, i) => i).sort(() => Math.random() - .5);
+  ordre.forEach((i, k) => {
+    const ch = exo.choix[i];
+    const b = document.createElement("button"); b.innerHTML = `<span class="etiq">Rendu ${String.fromCharCode(65 + k)}</span>`;
+    const f = iframeRendu(); b.appendChild(f); c.appendChild(b);
+    afficher(f, ch.html, ch.css || "", { direct: true, fichiers: ch.fichiers });
+    b.onclick = () => {
+      const bon = i === exo.bonne;
+      b.classList.add(bon ? "bon" : "faux");
+      noter(exo, bon, bon ? 1 : 0, 1, "rendu " + String.fromCharCode(65 + k));
+      expl.innerHTML = ""; const r = document.createElement("div"); r.className = "res " + (bon ? "ok" : "ko");
+      r.textContent = bon ? exo.explication : "Non : le navigateur n'afficherait pas ça. Relis le code balise par balise."; expl.appendChild(r);
+      if (bon) { c.querySelectorAll("button").forEach(x => x.disabled = true); bravo(expl, exo, "Bien joué, renard !"); }
+    };
+  });
+}
+
+/* Éditeur HTML + CSS avec aperçu en direct */
+function atelier(z, o) {
+  // o : { html, css (null = pas de CSS), cssChemin, cssFige, fichiers, auChangement }
+  const a = document.createElement("div"); a.className = "atelier"; z.appendChild(a);
+  const ed = document.createElement("div"); ed.className = "editeur";
+  const ong = document.createElement("div"); ong.className = "onglets";
+  const zoneCm = document.createElement("div");
+  ed.append(ong, zoneCm);
+  const ap = document.createElement("div"); ap.className = "apercu"; ap.innerHTML = '<p class="etiq">Aperçu (ce qu\'affiche le navigateur)</p>';
+  const f = iframeRendu(); ap.appendChild(f);
+  a.append(ed, ap);
+  const docs = { html: CodeMirror.Doc(o.html || "", "htmlmixed") };
+  if (o.css != null) docs.css = CodeMirror.Doc(o.css, "css");
+  const cm = CodeMirror(zoneCm, { value: docs.html, lineNumbers: true, indentUnit: 2, tabSize: 2, lineWrapping: true, extraKeys: { Tab: c => c.replaceSelection("  ") } });
+  const onglet = (k, nom) => {
+    const b = document.createElement("button"); b.type = "button"; b.innerHTML = esc(nom) + (k === "css" && o.cssFige ? ' <span class="fige">(déjà écrit)</span>' : "");
+    b.onclick = () => { cm.swapDoc(docs[k]); cm.setOption("readOnly", k === "css" && o.cssFige ? "nocursor" : false); ong.querySelectorAll("button").forEach(x => x.classList.toggle("actif", x === b)); cm.focus(); };
+    ong.appendChild(b); return b;
+  };
+  onglet("html", "index.html").classList.add("actif");
+  if (docs.css) onglet("css", o.cssChemin || "style.css");
+  let minuterie = null, dernierDoc = null;
+  const rendre = () => afficher(f, docs.html.getValue(), docs.css ? docs.css.getValue() : null, { fichiers: o.fichiers, cssChemin: o.cssChemin }).then(d => { dernierDoc = d; return d; });
+  cm.on("changes", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { rendre(); o.auChangement && o.auChangement(); }, 350); });
+  setTimeout(() => cm.refresh(), 0);
+  return {
+    cm, rendre,
+    html: () => docs.html.getValue(), css: () => docs.css ? docs.css.getValue() : null,
+    remplacer(h, c) { docs.html.setValue(h); if (docs.css && c != null) docs.css.setValue(c); rendre(); }
+  };
+}
+function vueCode(z, exo) {
+  if (exo.cible) {
+    const c = document.createElement("div"); c.className = "carte cible";
+    c.innerHTML = '<p class="etiq">🦊 Le rendu à obtenir</p>';
+    const f = iframeRendu(); c.appendChild(f); z.appendChild(c);
+    afficher(f, exo.cible.html, exo.cible.css || "", { direct: true, fichiers: exo.fichiers });
+  }
+  const sauve = S.codes[exo.id] || {};
+  const at = atelier(z, { html: sauve.html != null ? sauve.html : exo.html, css: exo.css == null ? null : (sauve.css != null && !exo.cssFige ? sauve.css : exo.css), cssChemin: exo.cssChemin, cssFige: exo.cssFige, fichiers: exo.fichiers,
+    auChangement: () => { S.codes[exo.id] = { html: at.html(), css: at.css() }; sauver(); } });
+  at.rendre();
+  const act = document.createElement("div"); act.className = "actions";
+  act.innerHTML = '<button class="bouton plein" type="button">✔ Vérifier</button><button class="bouton" type="button">💡 Indice</button><button class="bouton discret" type="button">↺ Recommencer</button>';
+  z.appendChild(act);
+  const res = document.createElement("div"); res.className = "resultats"; z.appendChild(res);
+  const [bV, bI, bR] = act.querySelectorAll("button");
+  let nIndice = 0;
+  bI.onclick = () => {
+    const ind = exo.indices || [];
+    if (!ind.length) return;
+    const d = document.createElement("div"); d.className = "indice"; d.textContent = "💡 " + ind[Math.min(nIndice, ind.length - 1)];
+    res.prepend(d); nIndice++;
+  };
+  bR.onclick = () => { if (confirm("Effacer ton code et revenir au départ ?")) { at.remplacer(exo.html, exo.css); delete S.codes[exo.id]; sauver(); res.innerHTML = ""; } };
+  bV.onclick = async () => {
+    bV.disabled = true;
+    const d = await at.rendre();
+    const r = await lancerTests(exo, d, at.html(), at.css());
+    const nOk = r.filter(x => x.ok).length, reussi = nOk === r.length;
+    res.innerHTML = "";
+    if (reussi) bravo(res, exo);
+    else r.filter(x => !x.ok).slice(0, 3).forEach(x => { const e = document.createElement("div"); e.className = "res ko"; e.textContent = "✗ " + x.m; res.appendChild(e); });
+    if (!reussi) res.insertAdjacentHTML("afterbegin", `<div class="res ok">✓ ${nOk} vérification${nOk > 1 ? "s" : ""} sur ${r.length} réussie${nOk > 1 ? "s" : ""}</div>`);
+    noter(exo, reussi, nOk, r.length, at.html() + (at.css() != null ? "\n/* " + (exo.cssChemin || "style.css") + " */\n" + at.css() : ""));
+    bV.disabled = false;
+  };
+}
+function vueBac(z) {
+  z.insertAdjacentHTML("beforeend", '<div><p class="surtitre">Pour t\'entraîner librement</p><h1>🧪 Bac à sable</h1></div><div class="carte enonce"><p>Écris ce que tu veux en HTML et en CSS : l\'aperçu se met à jour tout seul. Rien n\'est noté. Deux images sont rangées dans le dossier <code>images</code> : <code>images/logo.png</code> et <code>images/produit.png</code>. Pense à relier <code>style.css</code> avec <code>&lt;link rel="stylesheet" href="style.css"&gt;</code>.</p></div>');
+  const fichiers = Object.assign({ "images/logo.png": WEB_IMG("logo.png", "#e4572e"), "images/produit.png": WEB_IMG("produit.png", "#4aa3df") }, (S.bac && S.bac.fichiers) || {});
+  const memo = local.lire(cle() + ":bac", null);
+  const dep = S.bac || memo || { html: '<!DOCTYPE html>\n<html lang="fr">\n  <head>\n    <meta charset="utf-8">\n    <title>Mon essai</title>\n    <link rel="stylesheet" href="style.css">\n  </head>\n  <body>\n    <h1>Mon produit</h1>\n    <img src="images/produit.png" alt="Mon produit">\n  </body>\n</html>\n', css: "h1 {\n  color: #e4572e;\n}\n" };
+  S.bac = null;
+  const at = atelier(z, { html: dep.html, css: dep.css || "", fichiers, auChangement: () => local.ecrire(cle() + ":bac", { html: at.html(), css: at.css() }) });
+  at.rendre();
+}
+
+/* ---------- Envoi des résultats (comme les autres pages d'entraînement) ---------- */
+let envoiEnCours = false;
+async function envoyer() {
+  majStatut();
+  if (DEMO || envoiEnCours || !S.file.length || !navigator.onLine) return;
+  envoiEnCours = true;
+  const lot = S.file.slice(0, 20);
+  try {
+    const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "essais", id: S.eleve.id, code: S.eleve.code, essais: lot }) });
+    const d = await r.json();
+    if (d.ok) { S.file.splice(0, lot.length); sauver(); }
+    else if (d.erreur === "identifiant_ou_code") { local.suppr("pyclasse:session"); location.href = "index.html"; }
+  } catch {}
+  envoiEnCours = false; majStatut();
+  if (S.file.length) setTimeout(envoyer, 3000);
+}
+function majStatut() { $("statut").textContent = DEMO ? "Mode démonstration : rien n'est envoyé" : S.file.length ? `${S.file.length} résultat(s) en attente d'envoi` : "Résultats envoyés"; }
+setInterval(envoyer, 30000);
+window.addEventListener("online", envoyer);
+
+/* ---------- Démarrage ---------- */
+(function demarrer() {
+  let session = local.lire("pyclasse:session", null);
+  if (!session) { if (!DEMO) { location.replace("index.html"); return; } session = { id: "demo", prenom: "Démo", classe: "", code: "" }; }
+  S.eleve = session;
+  const l = local.lire(cle(), {});
+  S.reussis = new Set((l.reussis || []).filter(x => IDS.has(x)));
+  S.tentes = new Set((l.tentes || []).filter(x => IDS.has(x)));
+  S.codes = l.codes || {}; S.file = l.file || []; S.temps = l.temps || {};
+  $("eleve").innerHTML = `${esc(session.prenom || session.id)} <small>${session.classe ? "· " + esc(session.classe) : ""}</small>`;
+  $("ecran-attente").hidden = true; $("app").hidden = false;
+  montrer(location.hash.slice(1));
+  if (!DEMO) fetch(URL_SERVEUR + "?" + new URLSearchParams({ action: "connexion", id: session.id, code: session.code })).then(r => r.json()).then(d => {
+    if (!d.ok) return;
+    (d.reussis || []).filter(x => IDS.has(x)).forEach(x => S.reussis.add(x));
+    Object.keys(d.codes || {}).filter(x => IDS.has(x)).forEach(x => S.tentes.add(x));
+    sauver(); dessinerParcours();
+  }).catch(() => {});
+  envoyer();
+})();
+</script>
+</body>
+</html>

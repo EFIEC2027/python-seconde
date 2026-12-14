@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projet : le site de ton produit</title>
+<link rel="icon" type="image/png" href="logo-efi.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --fond: #eef3f2; --papier: #ffffff; --encre: #13232b; --doux: #56686f; --trait: #d3dfe0;
+  --accent: #b4462a; --accent-doux: #fbe6de; --surligne: #f2c230; --surligne-doux: #fbf0c8; --ok: #1d8049; --ok-doux: #dcf1e4; --code-fond: #f7faf9;
+  --f-titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; --f-texte: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; --f-code: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root { --fond: #0e171a; --papier: #152126; --encre: #e3ecec; --doux: #93a5aa; --trait: #2a3b41; --accent: #f08a68; --accent-doux: #3a2219; --surligne-doux: #3b3420; --ok: #52c483; --ok-doux: #173326; --code-fond: #111b1f; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 17px/1.6 var(--f-texte); }
+h1, h2, h3 { font-family: var(--f-titre); line-height: 1.15; margin: 0 0 .5rem; text-wrap: balance; }
+code, pre { font-family: var(--f-code); font-size: .88em; }
+:not(pre) > code { background: var(--surligne-doux); padding: .05em .3em; border-radius: 4px; }
+a { color: var(--accent); }
+header { background: var(--papier); border-bottom: 1px solid var(--trait); padding: .6rem 16px; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+header img { width: 36px; height: 36px; border-radius: 8px; }
+header .marque { font-family: var(--f-titre); font-weight: 800; }
+header nav { margin-left: auto; display: flex; gap: .5rem; }
+header nav a { font-weight: 700; text-decoration: none; border: 1.5px solid var(--trait); border-radius: 8px; padding: .25rem .7rem; font-size: .92rem; }
+main { max-width: 980px; margin: 0 auto; padding: 1.5rem 16px 4rem; display: grid; gap: 1.2rem; }
+.hero { background: linear-gradient(135deg, #b4462a, #e4572e 60%, #f2a541); color: #fff; border-radius: 18px; padding: 1.6rem 1.6rem 1.4rem; }
+.hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; }
+.hero p { margin: .3rem 0; max-width: 62ch; font-size: 1.05rem; }
+.carte { background: var(--papier); border: 1px solid var(--trait); border-radius: 14px; padding: 1.1rem 1.3rem; }
+.carte h2 { font-size: 1.35rem; display: flex; gap: .5rem; align-items: baseline; }
+.carte h2 .num { font-family: var(--f-code); color: var(--accent); font-size: .9rem; }
+.important { border-left: 5px solid var(--accent); background: var(--accent-doux); }
+.etapes { display: grid; gap: .7rem; counter-reset: e; margin: .5rem 0 0; padding: 0; list-style: none; }
+.etapes li { display: grid; grid-template-columns: 2.2rem 1fr; gap: .6rem; align-items: start; }
+.etapes li::before { counter-increment: e; content: counter(e); width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-family: var(--f-titre); }
+.etapes b { display: block; }
+pre { background: var(--code-fond); border: 1px solid var(--trait); border-radius: 8px; padding: .7rem .9rem; overflow-x: auto; margin: .5rem 0; }
+.bareme { width: 100%; border-collapse: collapse; }
+.bareme td, .bareme th { padding: .45rem .5rem; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }
+.bareme td:last-child, .bareme th:last-child { text-align: right; white-space: nowrap; font-weight: 700; font-family: var(--f-code); }
+.bareme tr.total td { font-size: 1.05rem; background: var(--surligne-doux); }
+.bareme tr.sous td:first-child { padding-left: 1.6rem; }
+.liste { display: grid; gap: .35rem; }
+.liste label { display: flex; gap: .6rem; align-items: start; padding: .35rem .5rem; border-radius: 8px; cursor: pointer; }
+.liste label:hover { background: var(--fond); }
+.liste input { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--ok); flex-shrink: 0; }
+.liste label.fait span { color: var(--doux); text-decoration: line-through; }
+.liste h3 { font-size: 1rem; margin: .7rem 0 .1rem; color: var(--accent); }
+.jauge { height: 10px; background: var(--fond); border: 1px solid var(--trait); border-radius: 99px; overflow: hidden; margin: .4rem 0 .2rem; }
+.jauge div { height: 100%; background: var(--ok); transition: width .3s; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.bouton { border: 1.5px solid var(--trait); background: var(--papier); border-radius: 8px; padding: .5rem 1rem; cursor: pointer; font: inherit; font-weight: 700; color: var(--encre); }
+.bouton.plein { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* Chrono du pitch (à projeter) */
+.chrono { text-align: center; display: grid; gap: .6rem; }
+.chrono .phase { font-family: var(--f-titre); font-weight: 800; font-size: 1.4rem; }
+.chrono .temps { font-family: var(--f-code); font-size: clamp(3.5rem, 12vw, 7rem); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.chrono.alerte .temps { color: #d98c00; }
+.chrono.fini .temps { color: #c0392b; }
+.chrono .boutons { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.chrono.plein-ecran { position: fixed; inset: 0; z-index: 9; background: var(--papier); place-content: center; }
+.chrono.plein-ecran .temps { font-size: 28vw; }
+@media (max-width: 760px) { .deux { grid-template-columns: 1fr; } }
+@media print { header, .chrono-carte { display: none; } body { background: #fff; } .carte { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo-efi.png" alt="">
+  <span class="marque">SNT · Projet web</span>
+  <nav><a href="index.html">← Accueil</a><a href="web.html">📖 Cours et exercices</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>🚀 Le site de ton produit</h1>
+    <p>Tu inventes un produit à vendre et tu crées <strong>toute son image de marque</strong> : nom, logo, slogan, couleurs, images. Puis tu fabriques <strong>son site de présentation</strong> en HTML et CSS, <strong>sur ton ordinateur</strong>, et tu le présentes à la classe.</p>
+    <p><strong>Travail individuel.</strong></p>
+  </section>
+
+  <section class="carte important">
+    <h2>⚠️ Les 3 règles du projet</h2>
+    <ol>
+      <li><strong>Le site se fait sur ton ordinateur</strong>, dans un dossier, avec un éditeur de texte (Notepad++, VS Code…) : <strong>pas sur la plateforme</strong>. C'est à toi de bien ranger et enregistrer tes fichiers et tes images.</li>
+      <li><strong>Ton prénom et ton nom</strong> doivent être dans le <strong>nom du fichier déposé</strong> (ex. <code>DUPONT_Lina_site.zip</code>) <strong>ET</strong> dans ton code : en commentaire en haut de <code>index.html</code> et dans le pied de page du site.</li>
+      <li>Tu déposes ton travail <strong>sur Pronote</strong> avant la date fixée par ton professeur. Ton QCM final sera fabriqué <strong>à partir de ton code</strong> : tu dois le comprendre ligne par ligne !</li>
+    </ol>
+  </section>
+
+  <section class="carte">
+    <h2><span class="num">1</span> Ton image de marque</h2>
+    <p>Avant de coder, décide (sur papier ou dans un document) :</p>
+    <ul>
+      <li>le <strong>produit</strong> : ce qu'il fait, à qui il s'adresse, son prix ;</li>
+      <li>le <strong>nom de la marque</strong> et un <strong>slogan</strong> court ;</li>
+      <li>un <strong>logo</strong> ;</li>
+      <li>2 ou 3 <strong>couleurs</strong> de marque (avec leur code, ex. <code>#e4572e</code>) et une <strong>police</strong> ;</li>
+      <li>les <strong>images du produit</strong> (au moins 2).</li>
+    </ul>
+    <p>🤖 Tu peux utiliser une <strong>IA</strong> pour générer le logo et les images. Enregistre chaque image <strong>dans le dossier <code>images</code> de ton site</strong>, avec un nom simple (<code>logo.png</code>, <code>produit-1.png</code>), et indique en bas de ton site quel outil tu as utilisé.</p>
+  </section>
+
+  <section class="carte">
+    <h2><span class="num">2</span> Le dossier de ton site</h2>
+    <div class="deux">
+      <div>
+        <p>Crée ce dossier (noms en minuscules, sans espace ni accent) :</p>
+<pre>nom-prenom-site/
+├── index.html
+├── style.css
+└── images/
+    ├── logo.png
+    ├── produit-1.png
+    └── produit-2.png</pre>
+      </div>
+      <div>
+        <p>Pour travailler :</p>
+        <ol>
+          <li>ouvre <code>index.html</code> et <code>style.css</code> dans l'éditeur ;</li>
+          <li>ouvre <code>index.html</code> dans le navigateur (double-clic) ;</li>
+          <li>après chaque changement : <strong>Ctrl + S</strong> puis <strong>F5</strong> ;</li>
+          <li>sauvegarde régulièrement une copie du dossier (clé USB, OneDrive…).</li>
+        </ol>
+      </div>
+    </div>
+    <p>Pour démarrer, tu peux recopier ce squelette :</p>
+<pre id="squelette">&lt;!DOCTYPE html&gt;
+&lt;!-- Site réalisé par Prénom NOM, 2nde X --&gt;
+&lt;html lang="fr"&gt;
+  &lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;title&gt;Nom de ma marque&lt;/title&gt;
+    &lt;link rel="stylesheet" href="style.css"&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;img src="images/logo.png" alt="Logo de ma marque"&gt;
+    &lt;h1&gt;Nom de ma marque&lt;/h1&gt;
+    &lt;p class="slogan"&gt;Mon slogan&lt;/p&gt;
+
+    &lt;p&gt;Réalisé par Prénom NOM&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</pre>
+    <button class="bouton" id="b-copier" type="button">📋 Copier le squelette</button>
+  </section>
+
+  <section class="carte">
+    <h2><span class="num">3</span> Ce que ton site doit contenir</h2>
+    <p>Coche au fur et à mesure (c'est enregistré sur ce navigateur). <span id="avancement"></span></p>
+    <div class="jauge"><div id="jauge" style="width:0%"></div></div>
+    <div class="liste" id="liste"></div>
+  </section>
+
+  <section class="carte">
+    <h2><span class="num">4</span> Déposer ton travail sur Pronote</h2>
+    <ol class="etapes">
+      <li><div><b>Vérifie</b> que ton prénom et ton nom sont dans le code (commentaire en haut + pied de page).</div></li>
+      <li><div><b>Compresse le dossier entier</b> : clic droit sur le dossier → <em>Compresser en fichier ZIP</em> (ou <em>Envoyer vers → Dossier compressé</em>).</div></li>
+      <li><div><b>Renomme le fichier</b> : <code>NOM_Prenom_site.zip</code>.</div></li>
+      <li><div><b>Dépose-le sur Pronote</b>, dans le travail à rendre prévu par ton professeur.</div></li>
+      <li><div><b>Vérifie</b> : télécharge ton dépôt, décompresse-le ailleurs et ouvre <code>index.html</code> : les images et le CSS doivent s'afficher.</div></li>
+    </ol>
+  </section>
+
+  <section class="carte">
+    <h2><span class="num">5</span> Le pitch : 3 minutes + 2 minutes de questions</h2>
+    <div class="deux">
+      <div>
+        <p><strong>3 minutes pour convaincre</strong> :</p>
+        <ul>
+          <li>ton produit, à qui il s'adresse, ton image de marque (logo, slogan, couleurs) ;</li>
+          <li>la démonstration de ton site ;</li>
+          <li><strong>ton code</strong> : montre et explique une partie de ton HTML et de ton CSS.</li>
+        </ul>
+      </div>
+      <div>
+        <p><strong>2 minutes de questions</strong> du professeur sur ton site et ton code (« À quoi sert cette ligne ? », « Comment changer cette couleur ? », « Où est rangée cette image ? »…).</p>
+        <p>Regarde la classe, parle fort et distinctement, respecte le temps.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="carte">
+    <h2><span class="num">6</span> Le QCM sur ton code</h2>
+    <p>Après le dépôt, tu fais sur la plateforme un <strong>QCM individuel de 10 questions</strong>, fabriqué <strong>à partir de ton propre code</strong> : il apparaît dans la carte « Évaluations » de l'accueil quand ton professeur l'ouvre.</p>
+  </section>
+
+  <section class="carte">
+    <h2>📊 Le barème (sur 20)</h2>
+    <table class="bareme">
+      <tr><th>Critère</th><th>Points</th></tr>
+      <tr><td><strong>QCM individuel sur ton code</strong> (sur la plateforme)</td><td>/10</td></tr>
+      <tr><td><strong>Présentation</strong></td><td>/10</td></tr>
+      <tr class="sous"><td>Produit : direction artistique (logo, slogan, couleurs, images, cohérence)</td><td>/2</td></tr>
+      <tr class="sous"><td>Respect du temps de parole (3 min)</td><td>/2</td></tr>
+      <tr class="sous"><td>Posture : regarder les autres, voix audible</td><td>/2</td></tr>
+      <tr class="sous"><td>Explication du code + réponses aux questions</td><td>/4</td></tr>
+      <tr class="total"><td><strong>Total</strong></td><td>/20</td></tr>
+    </table>
+  </section>
+
+  <section class="carte chrono-carte">
+    <h2>⏱️ Chrono du pitch <small style="font-weight:400;color:var(--doux);font-size:.9rem">(pour le professeur, à projeter)</small></h2>
+    <div class="chrono" id="chrono">
+      <div class="phase" id="c-phase">Pitch</div>
+      <div class="temps" id="c-temps">3:00</div>
+      <div class="boutons">
+        <button class="bouton plein" id="c-go" type="button">▶ Démarrer le pitch</button>
+        <button class="bouton" id="c-questions" type="button">❓ Questions (2 min)</button>
+        <button class="bouton" id="c-raz" type="button">↺ Remettre à zéro</button>
+        <button class="bouton" id="c-plein" type="button">⛶ Plein écran</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const local = { lire(c, d) { try { const v = localStorage.getItem(c); return v ? JSON.parse(v) : d; } catch { return d; } }, ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch {} } };
+const session = local.lire("pyclasse:session", null);
+const CLE = "pyprojetweb:" + (session ? session.id : "anonyme");
+
+/* Cahier des charges à cocher */
+const LISTE = [
+  ["Image de marque", ["Un nom de marque et un slogan", "Un logo (créé par toi ou par une IA)", "2 ou 3 couleurs de marque et une police choisies", "Au moins 2 images du produit, enregistrées dans le dossier images"]],
+  ["HTML (index.html)", ["La structure complète : <!DOCTYPE html>, <html>, <head> (meta charset, title), <body>", "Un commentaire en haut avec ton prénom, ton nom et ta classe", "Le logo et le nom de la marque dans un titre <h1>", "Le slogan, et au moins 2 sous-titres <h2> (ex. « Le produit », « Pourquoi l'acheter ? »)", "Une description du produit en paragraphes <p>, avec des mots importants en <strong>", "Une liste <ul> d'au moins 3 caractéristiques ou avantages", "Au moins 2 images du produit avec src=\"images/…\" et un alt", "Le prix et un lien ou bouton « Acheter » / « Nous contacter » (<a href>)", "Un pied de page avec « Réalisé par Prénom NOM » (et l'outil d'IA utilisé, s'il y en a un)"]],
+  ["CSS (style.css)", ["style.css relié à la page avec <link rel=\"stylesheet\" href=\"style.css\">", "Les couleurs de ta marque (color et background-color)", "Une police (font-family) et des tailles de texte (font-size)", "Au moins une classe (ex. .slogan, .prix, .bouton)", "La taille des images réglée (width) et au moins une bordure ou des coins arrondis", "Des espaces (padding ou margin) pour aérer la page"]],
+  ["Avant le dépôt", ["Noms de fichiers en minuscules, sans espace ni accent", "Toutes les images s'affichent et le CSS est appliqué", "Le dossier est compressé en NOM_Prenom_site.zip et déposé sur Pronote", "Je sais expliquer chaque ligne de mon code"]]
+];
+const coches = new Set(local.lire(CLE, []));
+function dessinerListe() {
+  const z = $("liste"); z.innerHTML = "";
+  let n = 0, total = 0;
+  LISTE.forEach(([titre, items], g) => {
+    const h = document.createElement("h3"); h.textContent = titre; z.appendChild(h);
+    items.forEach((t, i) => {
+      const k = g + "-" + i; total++; if (coches.has(k)) n++;
+      const l = document.createElement("label"); l.className = coches.has(k) ? "fait" : "";
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = coches.has(k);
+      c.onchange = () => { c.checked ? coches.add(k) : coches.delete(k); local.ecrire(CLE, [...coches]); dessinerListe(); };
+      const s = document.createElement("span"); s.textContent = t;
+      l.append(c, s); z.appendChild(l);
+    });
+  });
+  $("jauge").style.width = (100 * n / total) + "%";
+  $("avancement").textContent = `${n} / ${total} cochés.`;
+}
+dessinerListe();
+
+$("b-copier").onclick = async () => {
+  try { await navigator.clipboard.writeText($("squelette").textContent); $("b-copier").textContent = "✓ Copié"; }
+  catch { $("b-copier").textContent = "Sélectionne le texte et fais Ctrl + C"; }
+  setTimeout(() => $("b-copier").textContent = "📋 Copier le squelette", 2500);
+};
+
+/* Chrono : 3 min de pitch, puis 2 min de questions */
+let fin = 0, minuterie = null, phase = "Pitch", duree = 180;
+const fmt = s => `${s < 0 ? "-" : ""}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, "0")}`;
+function lancer(nom, secondes) {
+  phase = nom; duree = secondes; fin = Date.now() + secondes * 1000;
+  clearInterval(minuterie); minuterie = setInterval(tic, 200); tic();
+}
+function tic() {
+  const reste = Math.round((fin - Date.now()) / 1000);
+  $("c-phase").textContent = phase + (reste < 0 ? " · temps dépassé" : "");
+  $("c-temps").textContent = fmt(reste);
+  $("chrono").classList.toggle("alerte", reste <= 30 && reste > 0);
+  $("chrono").classList.toggle("fini", reste <= 0);
+}
+$("c-go").onclick = () => lancer("Pitch", 180);
+$("c-questions").onclick = () => lancer("Questions", 120);
+$("c-raz").onclick = () => { clearInterval(minuterie); phase = "Pitch"; $("c-phase").textContent = "Pitch"; $("c-temps").textContent = "3:00"; $("chrono").classList.remove("alerte", "fini"); };
+$("c-plein").onclick = () => { const c = $("chrono"); c.classList.toggle("plein-ecran"); $("c-plein").textContent = c.classList.contains("plein-ecran") ? "✕ Quitter le plein écran" : "⛶ Plein écran"; };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("chrono").classList.remove("plein-ecran"); });
+</script>
+</body>
+</html>

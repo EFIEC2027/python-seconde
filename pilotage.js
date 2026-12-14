@@ -51,7 +51,8 @@
     ["entr-py", "Entraînement Python", window.PARCOURS_ENTRAINEMENT],
     ["entr-al", "Entraînement algorigrammes", window.PARCOURS_ENTRAINEMENT_ALGO],
     ["entr-algo", "Entraînement algorithmes", window.PARCOURS_ENTR_ALGO],
-    ["entr-blocs", "Entraînement programmer", window.PARCOURS_ENTR_BLOCS]
+    ["entr-blocs", "Entraînement programmer", window.PARCOURS_ENTR_BLOCS],
+    ["web", "Créer un site web (HTML, CSS)", window.PARCOURS_WEB]
   ].filter(x => Array.isArray(x[2]) && x[2].length);
   ENTR.forEach(([cle, nom, liste]) => {
     LES_PARCOURS[cle] = { nom, liste };
