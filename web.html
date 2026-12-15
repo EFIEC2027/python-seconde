@@ -104,6 +104,15 @@ pre.arbo { background: var(--code-fond); border: 1px dashed var(--trait); border
 .atelier.compact .CodeMirror { height: auto; min-height: 90px; font-size: 14px; }
 .atelier.compact .CodeMirror-scroll { min-height: 90px; }
 .atelier.compact .apercu .rendu { min-height: 110px; height: 110px; }
+.explo { border: 1.5px solid var(--trait); border-radius: 10px; background: var(--papier); overflow: hidden; }
+.explo-barre { display: flex; gap: .4rem; flex-wrap: wrap; padding: .5rem; border-bottom: 1px solid var(--trait); background: var(--code-fond); }
+.explo-barre button { font-size: .88rem; padding: .35rem .7rem; }
+.explo-arbre { list-style: none; margin: 0; padding: .4rem 0; font-family: var(--f-code); font-size: .92rem; min-height: 220px; }
+.explo-arbre li { padding: .22rem .8rem; cursor: pointer; white-space: pre; border-left: 3px solid transparent; }
+.explo-arbre li:hover { background: var(--fond); }
+.explo-arbre li.sel { background: var(--surligne-doux); border-left-color: var(--accent); font-weight: 700; }
+.explo-arbre li.cible { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.explo-aide { font-size: .88rem; color: var(--doux); padding: .4rem .8rem; border-top: 1px solid var(--trait); }
 .apercu { display: grid; grid-template-rows: auto 1fr; gap: .25rem; }
 .apercu .rendu { height: 100%; min-height: 360px; }
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
@@ -156,7 +165,7 @@ pre.arbo { background: var(--code-fond); border: 1px dashed var(--trait); border
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="config.js?v=20261014d"></script>
-<script src="web.js?v=20261214c"></script>
+<script src="web.js?v=20261215a"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -189,7 +198,8 @@ function resoudre(base, chemin) {
   return out.join("/");
 }
 function construireDoc(html, css, o = {}) {
-  const fichiers = o.fichiers || {}, cssChemin = o.cssChemin || "style.css", dossier = "";
+  const fichiers = o.fichiers || {}, cssChemin = o.cssChemin || "style.css", htmlChemin = o.htmlChemin || "index.html";
+  const dossier = htmlChemin.includes("/") ? htmlChemin.slice(0, htmlChemin.lastIndexOf("/")) : "";
   const doc = new DOMParser().parseFromString(html || "", "text/html");
   doc.querySelectorAll("link").forEach(l => {
     if (!/stylesheet/i.test(l.getAttribute("rel") || "")) { l.remove(); return; }
@@ -353,6 +363,7 @@ function vueExo(z, exo) {
   enteteExo(z, exo);
   if (exo.type === "qcm") return vueQcm(z, exo);
   if (exo.type === "lire") return vueLire(z, exo);
+  if (exo.type === "explorateur") return vueExplorateur(z, exo);
   vueCode(z, exo);
 }
 function vueQcm(z, exo) {
@@ -400,6 +411,121 @@ function vueLire(z, exo) {
   });
 }
 
+/* Explorateur de fichiers simulé : créer des dossiers et des fichiers, renommer, déplacer, supprimer. */
+const estDossier = p => p.endsWith("/");
+const nomDe = p => { const t = p.replace(/\/$/, ""); return t.slice(t.lastIndexOf("/") + 1); };
+const parentDe = p => { const t = p.replace(/\/$/, ""); return t.includes("/") ? t.slice(0, t.lastIndexOf("/") + 1) : ""; };
+function icone(p) {
+  if (estDossier(p)) return "📁";
+  if (/\.(png|jpe?g|webp|gif|svg)$/i.test(p)) return "🖼️";
+  if (/\.html?$/i.test(p)) return "🌐";
+  if (/\.css$/i.test(p)) return "🎨";
+  return "📄";
+}
+function vueExplorateur(z, exo) {
+  const sauve = S.codes[exo.id] && S.codes[exo.id].arbre;
+  let arbre = new Set(sauve || exo.arbre), sel = null, deplacement = null;
+  const box = document.createElement("div"); box.className = "explo"; z.appendChild(box);
+  const barre = document.createElement("div"); barre.className = "explo-barre";
+  const liste = document.createElement("ul"); liste.className = "explo-arbre";
+  const aide = document.createElement("div"); aide.className = "explo-aide";
+  box.append(barre, liste, aide);
+  const memoriser = () => { S.codes[exo.id] = { arbre: [...arbre] }; sauver(); };
+  const dossierCourant = () => !sel ? "" : estDossier(sel) ? sel : parentDe(sel);
+  const nomValide = n => n && !/[\/\\]/.test(n) && n.trim() === n;
+  function creer(type) {
+    const base = dossierCourant();
+    const n = prompt(`Nom du nouveau ${type === "d" ? "dossier" : "fichier"}${base ? " (dans " + base + ")" : ""} :`, "");
+    if (n === null) return;
+    if (!nomValide(n)) { alert("Nom impossible : pas de / ni de \\, et pas d'espace au début ou à la fin."); return; }
+    const p = base + n + (type === "d" ? "/" : "");
+    if (arbre.has(p) || arbre.has(p + "/") || arbre.has(p.replace(/\/$/, ""))) { alert("Ce nom existe déjà ici."); return; }
+    arbre.add(p); sel = p; memoriser(); dessiner();
+  }
+  function renommer() {
+    if (!sel) { alert("Clique d'abord sur un dossier ou un fichier."); return; }
+    const n = prompt("Nouveau nom :", nomDe(sel));
+    if (n === null || n === nomDe(sel)) return;
+    if (!nomValide(n)) { alert("Nom impossible : pas de / ni de \\, et pas d'espace au début ou à la fin."); return; }
+    const neuf = parentDe(sel) + n + (estDossier(sel) ? "/" : "");
+    if (arbre.has(neuf)) { alert("Ce nom existe déjà ici."); return; }
+    deplacer(sel, neuf);
+  }
+  function deplacer(ancien, neuf) {
+    const tout = [...arbre];
+    tout.forEach(p => { if (p === ancien || (estDossier(ancien) && p.startsWith(ancien))) { arbre.delete(p); arbre.add(neuf + p.slice(ancien.length)); } });
+    sel = neuf; memoriser(); dessiner();
+  }
+  function supprimer() {
+    if (!sel) { alert("Clique d'abord sur un dossier ou un fichier."); return; }
+    if (!confirm(`Supprimer ${nomDe(sel)}${estDossier(sel) ? " et tout son contenu" : ""} ?`)) return;
+    [...arbre].forEach(p => { if (p === sel || (estDossier(sel) && p.startsWith(sel))) arbre.delete(p); });
+    sel = null; memoriser(); dessiner();
+  }
+  const bouton = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "bouton"; b.textContent = txt; b.onclick = fn; barre.appendChild(b); return b; };
+  bouton("📁 Nouveau dossier", () => creer("d"));
+  bouton("📄 Nouveau fichier", () => creer("f"));
+  bouton("✏️ Renommer", renommer);
+  const bDep = bouton("➡️ Déplacer", () => {
+    if (deplacement) { deplacement = null; dessiner(); return; }
+    if (!sel) { alert("Clique d'abord sur ce que tu veux déplacer."); return; }
+    deplacement = sel; dessiner();
+  });
+  bouton("🗑️ Supprimer", supprimer);
+  function dessiner() {
+    liste.innerHTML = "";
+    const racine = document.createElement("li"); racine.textContent = "💻 Ordinateur"; racine.dataset.p = "";
+    liste.appendChild(racine);
+    [...arbre].sort((a, b) => a.localeCompare(b, "fr")).forEach(p => {
+      const prof = (p.replace(/\/$/, "").match(/\//g) || []).length + 1;
+      const li = document.createElement("li"); li.dataset.p = p;
+      li.textContent = "    ".repeat(prof) + icone(p) + " " + nomDe(p);
+      if (p === sel) li.classList.add("sel");
+      if (deplacement && estDossier(p) && !p.startsWith(deplacement)) li.classList.add("cible");
+      liste.appendChild(li);
+    });
+    if (deplacement) racine.classList.add("cible");
+    liste.querySelectorAll("li").forEach(li => li.onclick = () => {
+      const p = li.dataset.p;
+      if (deplacement) {
+        if (p !== "" && (!estDossier(p) || p.startsWith(deplacement))) return;
+        const neuf = p + nomDe(deplacement) + (estDossier(deplacement) ? "/" : "");
+        const d = deplacement; deplacement = null;
+        if (neuf === d) { dessiner(); return; }
+        if (arbre.has(neuf)) { alert("Il y a déjà un élément de ce nom dans ce dossier."); dessiner(); return; }
+        deplacer(d, neuf); return;
+      }
+      sel = p === "" ? null : p; dessiner();
+    });
+    bDep.textContent = deplacement ? "✖ Annuler le déplacement" : "➡️ Déplacer";
+    aide.textContent = deplacement ? `Clique sur le dossier où mettre « ${nomDe(deplacement)} » (ou sur 💻 Ordinateur).` : sel ? `Sélection : ${sel}` : "Clique sur un dossier pour créer quelque chose dedans.";
+  }
+  dessiner();
+  const act = document.createElement("div"); act.className = "actions";
+  act.innerHTML = '<button class="bouton plein" type="button">✔ Vérifier</button><button class="bouton" type="button">💡 Indice</button><button class="bouton discret" type="button">↺ Recommencer</button>';
+  z.appendChild(act);
+  const res = document.createElement("div"); res.className = "resultats"; z.appendChild(res);
+  const [bV, bI, bR] = act.querySelectorAll("button");
+  let nI = 0;
+  bI.onclick = () => { const ind = exo.indices || []; if (!ind.length) return; const d = document.createElement("div"); d.className = "indice"; d.textContent = "💡 " + ind[Math.min(nI++, ind.length - 1)]; res.prepend(d); };
+  bR.onclick = () => { if (confirm("Revenir au départ ?")) { arbre = new Set(exo.arbre); sel = null; deplacement = null; delete S.codes[exo.id]; sauver(); dessiner(); res.innerHTML = ""; } };
+  bV.onclick = () => {
+    const r = exo.tests.map(t => {
+      let ok = true;
+      if (t.existe) ok = arbre.has(t.existe);
+      if (t.absent) ok = ![...arbre].some(p => p === t.absent || p.startsWith(t.absent.endsWith("/") ? t.absent : t.absent + "/"));
+      if (t.contenu) { const enf = [...arbre].filter(p => parentDe(p) === t.dans).map(nomDe).sort(); ok = JSON.stringify(enf) === JSON.stringify([...t.contenu].sort()); }
+      if (t.aucun) ok = ![...arbre].some(p => (!t.sous || (p.startsWith(t.sous) && p !== t.sous)) && new RegExp(t.aucun).test(nomDe(p)));
+      return { ok, m: t.m };
+    });
+    const nOk = r.filter(x => x.ok).length, reussi = nOk === r.length;
+    res.innerHTML = "";
+    if (reussi) bravo(res, exo);
+    else { res.insertAdjacentHTML("beforeend", `<div class="res ok">✓ ${nOk} vérification${nOk > 1 ? "s" : ""} sur ${r.length} réussie${nOk > 1 ? "s" : ""}</div>`); r.filter(x => !x.ok).slice(0, 3).forEach(x => { const e = document.createElement("div"); e.className = "res ko"; e.textContent = "✗ " + x.m; res.appendChild(e); }); }
+    noter(exo, reussi, nOk, r.length, [...arbre].sort().join("\n"));
+  };
+}
+
 /* Éditeur HTML + CSS avec aperçu en direct */
 function atelier(z, o) {
   // o : { html, css (null = pas de CSS), cssChemin, cssFige, fichiers, auChangement }
@@ -420,10 +546,10 @@ function atelier(z, o) {
     b.onclick = () => { cm.swapDoc(docs[k]); cm.setOption("readOnly", k === "css" && o.cssFige ? "nocursor" : false); ong.querySelectorAll("button").forEach(x => x.classList.toggle("actif", x === b)); cm.focus(); };
     ong.appendChild(b); return b;
   };
-  onglet("html", "index.html").classList.add("actif");
+  onglet("html", o.htmlChemin || "index.html").classList.add("actif");
   if (docs.css) onglet("css", o.cssChemin || "style.css");
   let minuterie = null, dernierDoc = null;
-  const rendre = () => afficher(f, docs.html.getValue(), docs.css ? docs.css.getValue() : null, { fichiers: o.fichiers, cssChemin: o.cssChemin }).then(d => { dernierDoc = d; if (o.compact) setTimeout(() => ajuster(f, d), 50); return d; });
+  const rendre = () => afficher(f, docs.html.getValue(), docs.css ? docs.css.getValue() : null, { fichiers: o.fichiers, cssChemin: o.cssChemin, htmlChemin: o.htmlChemin }).then(d => { dernierDoc = d; if (o.compact) setTimeout(() => ajuster(f, d), 50); return d; });
   cm.on("changes", () => { clearTimeout(minuterie); minuterie = setTimeout(() => { rendre(); o.auChangement && o.auChangement(); }, 350); });
   setTimeout(() => cm.refresh(), 0);
   return {
@@ -440,7 +566,7 @@ function vueCode(z, exo) {
     afficher(f, exo.cible.html, exo.cible.css || "", { direct: true, fichiers: exo.fichiers });
   }
   const sauve = S.codes[exo.id] || {};
-  const at = atelier(z, { html: sauve.html != null ? sauve.html : exo.html, css: exo.css == null ? null : (sauve.css != null && !exo.cssFige ? sauve.css : exo.css), cssChemin: exo.cssChemin, cssFige: exo.cssFige, fichiers: exo.fichiers,
+  const at = atelier(z, { html: sauve.html != null ? sauve.html : exo.html, css: exo.css == null ? null : (sauve.css != null && !exo.cssFige ? sauve.css : exo.css), cssChemin: exo.cssChemin, htmlChemin: exo.htmlChemin, cssFige: exo.cssFige, fichiers: exo.fichiers,
     auChangement: () => { S.codes[exo.id] = { html: at.html(), css: at.css() }; sauver(); } });
   at.rendre();
   const act = document.createElement("div"); act.className = "actions";
