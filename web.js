@@ -2,7 +2,7 @@
  *
  * Types d'exercices :
  *  - "code"  : l'élève écrit du HTML (et du CSS) ; l'aperçu se met à jour en direct ; « Vérifier » lance les tests.
- *  - "lire"  : jeu du renard mouillé (partie 1) : on joue le navigateur ; choisir le bon rendu.
+ *  - "lire"  : jeu « Joue le navigateur » (partie 1) : on joue le navigateur ; choisir le bon rendu.
  *  - "qcm"   : question à choix.
  * Fichiers : le CSS de l'onglet « style.css » ne s'applique que si le HTML le relie avec <link rel="stylesheet" href="…">,
  * comme sur un vrai ordinateur. Les images (fichiers) n'existent que là où l'exercice les range.
@@ -80,9 +80,9 @@
     ]
   },
   {
-    id: "w3", titre: "Le jeu du renard mouillé", notion: "jouer le navigateur, retrouver le code",
+    id: "w3", titre: "Joue le navigateur", notion: "deviner le rendu, retrouver le code",
     cours: [
-      { t: "<p>Dans ce jeu, <strong>tu joues le rôle du navigateur web</strong> 🦊💧.</p><p><strong>Partie 1</strong> : on te donne du code HTML (et parfois du CSS) ; tu dois deviner ce que le navigateur va afficher.</p><p><strong>Partie 2</strong> : on te montre une page affichée ; tu dois retrouver le code qui l'a produite.</p><p>Astuce : lis le code balise par balise, et rappelle-toi que le navigateur <strong>ignore les retours à la ligne</strong> du code et <strong>n'affiche jamais les balises</strong>.</p>" }
+      { t: "<p>Dans ce jeu, <strong>tu joues le rôle du navigateur web</strong> 🖥️ : c'est toi qui lis le code et qui l'affiches.</p><p><strong>Partie 1</strong> : on te donne du code HTML (et parfois du CSS) ; tu dois deviner ce que le navigateur va afficher.</p><p><strong>Partie 2</strong> : on te montre une page affichée ; tu dois retrouver le code qui l'a produite.</p><p>Astuce : lis le code balise par balise, et rappelle-toi que le navigateur <strong>ignore les retours à la ligne</strong> du code et <strong>n'affiche jamais les balises</strong>.</p>" }
     ],
     exercices: [
       { id: "w3e1", titre: "Joue le navigateur (1)", type: "lire", enonce: "<p>Quel rendu le navigateur affiche-t-il ?</p>",
@@ -110,8 +110,8 @@
         choix: [{ html: "<h2>Mon chat</h2><img src=\"images/chat.png\" alt=\"Mon chat\">", fichiers: { "images/chat.png": IMG("chat.png", "#f0a35e") } }, { html: "<h2>Mon chat</h2><img src=\"introuvable.png\" alt=\"Mon chat\">" }, { html: "<h2>Mon chat</h2>" }],
         bonne: 1, explication: "src=\"chat.png\" cherche l'image à côté de la page, or elle est dans le dossier images : le navigateur affiche une image cassée avec le texte alternatif. Il fallait src=\"images/chat.png\"." },
       { id: "w3e7", titre: "Retrouve le code (1)", type: "code", enonce: "<p>Écris le code qui produit <strong>exactement</strong> ce rendu (regarde bien le gras et l'italique).</p>",
-        cible: { html: "<h1>Le Renard</h1>\n<p>Il est <em>mouillé</em> et <strong>content</strong>.</p>" }, html: "",
-        tests: [{ s: "h1", n: 1, t: "Le Renard", m: "Le titre est un h1." }, { s: "p em", t: "mouillé", m: "« mouillé » est en italique (em)." }, { s: "p strong", t: "content", m: "« content » est en gras (strong)." }, { s: "p", n: 1, m: "Un seul paragraphe." }],
+        cible: { html: "<h1>Le Navigateur</h1>\n<p>Il est <em>rapide</em> et <strong>précis</strong>.</p>" }, html: "",
+        tests: [{ s: "h1", n: 1, t: "Le Navigateur", m: "Le titre est un h1." }, { s: "p em", t: "rapide", m: "« rapide » est en italique (em)." }, { s: "p strong", t: "précis", m: "« précis » est en gras (strong)." }, { s: "p", n: 1, m: "Un seul paragraphe." }],
         indices: ["Commence par le titre, puis le paragraphe."] },
       { id: "w3e8", titre: "Retrouve le code (2)", type: "code", enonce: "<p>Écris le code qui produit ce rendu. Attention : la liste est <strong>numérotée</strong>.</p>",
         cible: { html: "<h2>Recette</h2>\n<ol>\n  <li>Casser les œufs</li>\n  <li>Mélanger</li>\n  <li>Cuire</li>\n</ol>" }, html: "",

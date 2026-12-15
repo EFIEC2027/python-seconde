@@ -165,7 +165,7 @@ pre.arbo { background: var(--code-fond); border: 1px dashed var(--trait); border
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="config.js?v=20261014d"></script>
-<script src="web.js?v=20261215a"></script>
+<script src="web.js?v=20261215b"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -391,7 +391,7 @@ function vueLire(z, exo) {
   ex.appendChild(blocCode(exo.code.html));
   if (exo.code.css != null) { ex.insertAdjacentHTML("beforeend", '<p class="etiq">style.css (relié à la page)</p>'); ex.appendChild(blocCode(exo.code.css)); }
   z.appendChild(ex);
-  z.insertAdjacentHTML("beforeend", '<p class="etiq">🦊 Clique sur le rendu que le navigateur affiche :</p>');
+  z.insertAdjacentHTML("beforeend", '<p class="etiq">🖥️ Clique sur le rendu que le navigateur affiche :</p>');
   const c = document.createElement("div"); c.className = "choix-rendus"; z.appendChild(c);
   const expl = document.createElement("div"); z.appendChild(expl);
   const ordre = exo.choix.map((t, i) => i).sort(() => Math.random() - .5);
@@ -406,7 +406,7 @@ function vueLire(z, exo) {
       noter(exo, bon, bon ? 1 : 0, 1, "rendu " + String.fromCharCode(65 + k));
       expl.innerHTML = ""; const r = document.createElement("div"); r.className = "res " + (bon ? "ok" : "ko");
       r.textContent = bon ? exo.explication : "Non : le navigateur n'afficherait pas ça. Relis le code balise par balise."; expl.appendChild(r);
-      if (bon) { c.querySelectorAll("button").forEach(x => x.disabled = true); bravo(expl, exo, "Bien joué, renard !"); }
+      if (bon) { c.querySelectorAll("button").forEach(x => x.disabled = true); bravo(expl, exo, "Bien joué, tu es un vrai navigateur !"); }
     };
   });
 }
@@ -561,7 +561,7 @@ function atelier(z, o) {
 function vueCode(z, exo) {
   if (exo.cible) {
     const c = document.createElement("div"); c.className = "carte cible";
-    c.innerHTML = '<p class="etiq">🦊 Le rendu à obtenir</p>';
+    c.innerHTML = '<p class="etiq">🖥️ Le rendu à obtenir</p>';
     const f = iframeRendu(); c.appendChild(f); z.appendChild(c);
     afficher(f, exo.cible.html, exo.cible.css || "", { direct: true, fichiers: exo.fichiers });
   }
