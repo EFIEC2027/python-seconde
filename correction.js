@@ -31,8 +31,9 @@
   const v2 = n => String(Math.round(n * 100) / 100).replace(".", ",");
   const norm = t => String(t || "").replace(/\r/g, "").split("\n").map(l => l.trim().replace(/\s+/g, " ")).filter(l => l !== "").join("\n").trim().toLowerCase();
   const squel = t => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+  const vis = t => e(t).replace(/ /g, '<span class="esp">·</span>');
   const entreeTxt = t => t ? t.split("\n").map(x => `« ${e(x)} »`).join(" puis ") : "rien";
-  const ETAT = { ok: "✓ réussi", "ok-espaces": "✓ réussi (espaces autour de « : » acceptés)", presque: "½ presque juste : bon résultat, mais pas le texte demandé", rate: "✗ raté" };
+  const ETAT = { ok: "✓ réussi", "ok-espaces": "✓ réussi (seuls les espaces diffèrent : accepté)", presque: "½ presque juste : bon résultat, mais pas le texte demandé", rate: "✗ raté" };
 
   function noteSur(meta, total, max) {
     const ech = meta.bareme || meta.surNote;
@@ -90,7 +91,7 @@
       ptsNouv = Math.max(dA.points, res.points);
       const t = res.trace, P = d.max, n = (v.tests || []).length || 1;
       let h = `<table class="tests"><tr><th>Test</th><th>On tape</th><th>Il fallait afficher</th><th>Ton programme affiche</th><th>Résultat</th></tr>`;
-      t.essais.forEach((s, i) => { h += `<tr class="${s.statut.startsWith("ok") ? "t-ok" : s.statut === "presque" ? "t-presque" : "t-rate"}"><td>${i + 1}</td><td>${entreeTxt(s.entree)}</td><td><code>${e(s.attendu)}</code></td><td>${s.erreur ? "<i>le programme plante</i><br><small>" + e(s.erreur) + "</small>" : s.obtenu ? "<code>" + e(s.obtenu) + "</code>" : "<i>rien</i>"}</td><td>${ETAT[s.statut]}</td></tr>`; });
+      t.essais.forEach((s, i) => { h += `<tr class="${s.statut.startsWith("ok") ? "t-ok" : s.statut === "presque" ? "t-presque" : "t-rate"}"><td>${i + 1}</td><td>${entreeTxt(s.entree)}</td><td><code>${vis(s.attendu)}</code></td><td>${s.erreur ? "<i>le programme plante</i><br><small>" + e(s.erreur) + "</small>" : s.obtenu ? "<code>" + vis(s.obtenu) + "</code>" : "<i>rien</i>"}</td><td>${ETAT[s.statut]}</td></tr>`; });
       if (t.essais.length < (v.tests || []).length) h += `<tr class="t-rate"><td colspan="5">Les ${(v.tests || []).length - t.essais.length} autres tests n'ont pas pu être lancés : le programme plante dès le départ.</td></tr>`;
       h += `</table>`;
       const calc = [];
@@ -117,7 +118,7 @@
       const change = it.ptsNouv !== it.dA.points;
       const etat = it.ptsNouv >= it.d.max ? "plein" : it.ptsNouv > 0 ? "partiel" : "zero";
       return `<section class="q ${etat}"><header><strong>Question ${it.num} · ${e(it.q.titre || "")}</strong><span class="v">version ${e(it.d.v || "A")}</span>
-        <span class="pts">${change ? `<s>${v2(it.dA.points)}</s> → ` : ""}${v2(it.ptsNouv)} / ${v2(it.d.max)}</span></header>
+        <span class="pts">${change ? `<span class="avant">avant ${v2(it.dA.points)} → maintenant</span> ` : ""}${v2(it.ptsNouv)} / ${v2(it.d.max)}</span></header>
         <div class="enonce">${it.v.enonce || ""}</div>
         <div class="deux"><div><h4>${it.titreRep}</h4><pre class="eleve">${e(it.repTxt)}</pre></div><div><h4>${it.titreBon}</h4><pre class="bon">${e(it.bonne)}</pre></div></div>
         <div class="just"><h4>Pourquoi ces points</h4>${it.just}
@@ -126,10 +127,10 @@
     }).join("");
     const changes = items.filter(it => it.ptsNouv !== it.dA.points).map(it => `Q${it.num} : ${v2(it.dA.points)} → ${v2(it.ptsNouv)}`);
     const html = `<article class="page"><div class="tete"><div><h1>${e(meta.titre)}</h1><h2>${e(eleve.prenom)} ${e(eleve.nom || "")} · ${e(eleve.classe || "")}</h2></div>
-      <div class="note">${noteN !== noteA ? `<span class="anc">${v2(noteA)}</span> → ` : ""}${v2(noteN)}<small> / ${echelle}</small></div></div>
+      <div class="note">${noteN !== noteA ? `<span class="anc">avant ${v2(noteA)}</span> → ` : ""}${v2(noteN)}<small> / ${echelle}</small></div></div>
       <div class="bilan"><p><b>Ancienne correction :</b> ${v2(totalA)} / ${v2(maxA)} points → <b>${v2(noteA)} / ${echelle}</b>.</p>
       <p><b>Nouvelle correction :</b> ${v2(totalN)} / ${v2(maxN)} points → <b>${v2(noteN)} / ${echelle}</b>${changes.length ? " (" + changes.join(" ; ") + ")" : " : rien ne change pour toi"}.</p>
-      <p class="petit">La nouvelle correction accepte les espaces autour de « : », compte pour moitié un résultat juste mais mal écrit, et donne des points de démarche sur les questions 12 à 15. Une note ne peut que monter. Chaque question ci-dessous explique exactement d'où viennent tes points.</p></div>
+      <p class="petit">Dans les tableaux des programmes, chaque espace est montré par un point « · ». La nouvelle correction accepte les espaces en trop ou en moins, compte pour moitié un résultat juste mais mal écrit, et donne des points de démarche sur les questions 12 à 15. Une note ne peut que monter. Chaque question ci-dessous explique exactement d'où viennent tes points.</p></div>
       ${o.boutonImprimer || ""}${blocs}</article>`;
     return { html, noteA, noteN, noteEnregistree: noteDuRendu(meta, r) };
   }
@@ -138,17 +139,17 @@
     .page { background: #fff; max-width: 860px; margin: 1rem auto; padding: 1.4rem 1.6rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); color: #1d2b2a; font-family: system-ui, Arial, sans-serif; }
     .page .tete { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f5e57; padding-bottom: .5rem; }
     .page h1 { font-size: 1rem; margin: 0; color: #4a5f5d; font-weight: 600; } .page h2 { font-size: 1.35rem; margin: .2rem 0 0; }
-    .page .note { font-size: 2rem; font-weight: 800; color: #0f5e57; white-space: nowrap; } .page .note small { font-size: 1rem; color: #4a5f5d; } .page .note .anc { color: #9aa8a6; text-decoration: line-through; font-size: 1.4rem; }
+    .page .note { font-size: 2rem; font-weight: 800; color: #0f5e57; white-space: nowrap; } .page .note small { font-size: 1rem; color: #4a5f5d; } .page .note .anc { color: #7d8e8c; font-size: 1.2rem; }
     .page .bilan { background: #f4f7f7; border-radius: 8px; padding: .5rem .8rem; margin: .7rem 0; font-size: .9rem; } .page .bilan p { margin: .25rem 0; } .page .petit { font-size: .8rem; color: #5b6e6c; }
     .page .q { border: 1px solid #d5e0df; border-left: 6px solid #c62828; border-radius: 8px; padding: .55rem .8rem; margin: .6rem 0; break-inside: avoid; }
     .page .q.plein { border-left-color: #2e7d32; } .page .q.partiel { border-left-color: #ef8f00; }
-    .page .q header { display: flex; gap: .6rem; align-items: baseline; } .page .q header .v { color: #6b7c7a; font-size: .8rem; } .page .q header .pts { margin-left: auto; font-weight: 800; } .page .q header s { color: #9aa8a6; font-weight: 600; }
+    .page .q header { display: flex; gap: .6rem; align-items: baseline; } .page .q header .v { color: #6b7c7a; font-size: .8rem; } .page .q header .pts { margin-left: auto; font-weight: 800; } .page .q header .avant { color: #7d8e8c; font-weight: 600; font-size: .85rem; }
     .page .enonce { font-size: .86rem; margin: .3rem 0; } .page pre { background: #f4f7f7; padding: .4rem .55rem; border-radius: 6px; white-space: pre-wrap; font-size: .82rem; margin: .2rem 0; }
     .page .deux { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } .page h4 { margin: .35rem 0 .2rem; font-size: .78rem; color: #4a5f5d; text-transform: uppercase; letter-spacing: .04em; }
     .page pre.bon { background: #e8f5e9; } .page .just { font-size: .86rem; } .page .just p { margin: .2rem 0; } .page .expl { font-size: .84rem; margin: .35rem 0 0; color: #3d4f4d; }
     .page table.tests { border-collapse: collapse; width: 100%; font-size: .8rem; margin: .2rem 0; } .page .tests th, .page .tests td { border: 1px solid #d5e0df; padding: .2rem .35rem; text-align: left; vertical-align: top; }
     .page .tests th { background: #f4f7f7; } .page .t-ok td:last-child { color: #2e7d32; font-weight: 700; } .page .t-presque td:last-child { color: #b36b00; font-weight: 700; } .page .t-rate td:last-child { color: #c62828; font-weight: 700; }
-    .page code { font-family: ui-monospace, Consolas, monospace; background: #f4f7f7; padding: 0 .2rem; border-radius: 3px; }
+    .page .tests code { white-space: pre; } .page .esp { color: #c2410c; font-weight: 700; } .page code { font-family: ui-monospace, Consolas, monospace; background: #f4f7f7; padding: 0 .2rem; border-radius: 3px; }
     .page ol.calc { margin: .3rem 0; padding-left: 1.2rem; } .page ol.calc li { margin: .15rem 0; } .page .chg { background: #fff8e1; padding: .25rem .5rem; border-radius: 6px; }
     @media (max-width: 640px) { .page .deux { grid-template-columns: 1fr; } .page { padding: 1rem; } }
     @media print { .no-print { display: none !important; } .page { box-shadow: none; margin: 0; max-width: none; padding: 0; page-break-after: always; } .page.cache { display: none; } }`;

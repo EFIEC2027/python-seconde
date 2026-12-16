@@ -90,8 +90,8 @@
     return { texte: t, brut: err.type === "Expire" || err.type === "SortieTropLongue" ? "" : `${err.type}: ${m}` };
   }
 
-  // Comparaison tolérante : on accepte une différence d'espaces autour de « : » (Prix:15, Prix: 15, Prix :15 = Prix : 15).
-  function souple(texte) { return String(texte).split("\n").map(l => l.replace(/[ \t]*:[ \t]*/g, " : ").trim()).join("\n"); }
+  // Comparaison tolérante : seules des différences d'espaces (en trop, en moins autour de « : », au début ou à la fin) sont acceptées.
+  function souple(texte) { return String(texte).split("\n").map(l => l.replace(/[ \t]*:[ \t]*/g, " : ").replace(/[ \t]+/g, " ").trim()).join("\n"); }
   function memeSortie(obtenu, attendu) { return obtenu === attendu || souple(obtenu) === souple(attendu); }
   // « Presque juste » : mêmes nombres dans le même ordre (calcul juste, texte différent), ou même texte aux majuscules/accents/ponctuation près.
   function nombres(t) { return (String(t).match(/-?\d+(?:[.,]\d+)?/g) || []).map(x => x.replace(",", ".")).map(Number); }
