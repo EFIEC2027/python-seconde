@@ -93,5 +93,49 @@
   // Comparaison tolérante : on accepte une différence d'espaces autour de « : » (Prix:15, Prix: 15, Prix :15 = Prix : 15).
   function souple(texte) { return String(texte).split("\n").map(l => l.replace(/[ \t]*:[ \t]*/g, " : ").trim()).join("\n"); }
   function memeSortie(obtenu, attendu) { return obtenu === attendu || souple(obtenu) === souple(attendu); }
-  global.VERIF = { normaliser, sansCommentaires, problemesDeCode, messageErreur, memeSortie };
+  // « Presque juste » : mêmes nombres dans le même ordre (calcul juste, texte différent), ou même texte aux majuscules/accents/ponctuation près.
+  function nombres(t) { return (String(t).match(/-?\d+(?:[.,]\d+)?/g) || []).map(x => x.replace(",", ".")).map(Number); }
+  function squelette(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
+  function proche(obtenu, attendu) {
+    if (!String(obtenu).trim()) return false;
+    const na = nombres(attendu), no = nombres(obtenu);
+    if (na.length) return na.length === no.length && na.every((x, i) => Math.abs(x - no[i]) < 1e-9);
+    return squelette(obtenu) === squelette(attendu);
+  }
+  function derniereLigne(t) { const l = String(t).replace(/\r/g, "").split("\n").map(x => x.trimEnd()).filter(x => x !== ""); return l.length ? l[l.length - 1] : ""; }
+
+  /* Note d'un programme (évaluations).
+     - test réussi = 1 ; test « presque » (bon calcul, texte différent) = 1/2 ; points × (score / nombre de tests), divisés par 2 si une consigne n'est pas respectée ;
+     - démarche (questions sur 2 points ou plus, programme pas entièrement juste) : jusqu'à 40 % des points selon la part des consignes respectées
+       (if, input, variables…), × 0,75 si le programme plante ; on garde le meilleur des deux ;
+     - pas la note maximale si tous les tests ne passent pas ; arrondi au demi-point. */
+  async function noterCode(q, code, lancer) {
+    const regles = problemesDeCode(q, code);
+    let ok = 0, presque = 0, erreur = "", plante = false;
+    for (const t of q.tests || []) {
+      const r = await lancer({ code, entree: t.entree || "", ajout: t.ajout || "", echo: false });
+      const obtenu = t.ajout ? derniereLigne(r.sortie) : normaliser(r.sortie);
+      const attendu = t.ajout ? derniereLigne(t.attendu) : normaliser(t.attendu);
+      if (!r.erreur && memeSortie(obtenu, attendu)) ok++;
+      else if (!r.erreur && proche(obtenu, attendu)) presque++;
+      else if (r.erreur && !erreur) erreur = r.erreur.type;
+      if (r.erreur && (r.erreur.type === "Expire" || /SyntaxError|IndentationError|TabError/.test(r.erreur.type))) { plante = true; break; }
+    }
+    const n = (q.tests || []).length || 1, P = q.points;
+    let pt = P * (ok + presque / 2) / n;
+    if (regles.length) pt = pt / 2;
+    let pd = 0;
+    const vide = !String(code).trim() || String(code).trim() === String(q.depart || "").trim();
+    if (P >= 2 && ok < n && !vide) {
+      const ex = q.exige || [], propre = sansCommentaires(code);
+      const part = ex.length ? ex.filter(r => new RegExp(r.motif).test(propre)).length / ex.length : (erreur ? 0 : 0.5);
+      pd = P * 0.4 * part * (plante || erreur ? 0.75 : 1);
+    }
+    let p = Math.max(pt, pd);
+    if (ok < n) p = Math.min(p, P - 0.5);
+    p = Math.max(0, Math.round(p * 2) / 2);
+    const testsTxt = `${ok}/${n}` + (presque ? ` (+${presque} presque juste${presque > 1 ? "s" : ""})` : "");
+    return { points: p, ok, presque, n, tests: testsTxt, regles, erreur, demarche: pd > pt && p > 0 };
+  }
+  global.VERIF = { normaliser, sansCommentaires, problemesDeCode, messageErreur, memeSortie, proche, noterCode };
 })(typeof window !== "undefined" ? window : globalThis);

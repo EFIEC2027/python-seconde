@@ -307,7 +307,7 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="config.js?v=20261014c"></script>
 <script src="evaluations.js?v=20261215a"></script>
-<script src="verif.js?v=20261216a"></script>
+<script src="verif.js?v=20261216b"></script>
 <script src="schema.js?v=20261014c"></script>
 <script>
 "use strict";
@@ -815,20 +815,8 @@ async function corrigerQuestion(q, rep) {
     return { q: q.num, v: q.version, points: ok ? q.points : 0, max: q.points, juste: ok };
   }
   const code = rep !== undefined && String(rep).trim() ? rep : (q.depart || "");
-  const regles = VERIF.problemesDeCode(q, code);
-  let ok = 0, erreur = "";
-  for (const t of q.tests) {
-    const r = await python.lancer({ code, entree: t.entree || "", ajout: t.ajout || "", echo: false });
-    const obtenu = t.ajout ? derniereLigne(r.sortie) : VERIF.normaliser(r.sortie);
-    const attendu = t.ajout ? derniereLigne(t.attendu) : VERIF.normaliser(t.attendu);
-    if (!r.erreur && VERIF.memeSortie(obtenu, attendu)) ok++;
-    else if (r.erreur && !erreur) erreur = r.erreur.type;
-    if (r.erreur && (r.erreur.type === "Expire" || /SyntaxError|IndentationError|TabError/.test(r.erreur.type))) break;
-  }
-  let p = q.points * ok / q.tests.length;
-  if (regles.length) p = p / 2;
-  p = Math.round(p * 2) / 2;
-  return { q: q.num, v: q.version, points: p, max: q.points, tests: `${ok}/${q.tests.length}`, regles, erreur };
+  const r = await VERIF.noterCode(q, code, x => python.lancer(x));
+  return { q: q.num, v: q.version, points: r.points, max: q.points, tests: r.tests, regles: r.regles, erreur: r.erreur, ...(r.demarche ? { demarche: true } : {}) };
 }
 
 async function rendre(auto) {
@@ -902,6 +890,7 @@ function afficherCorrection() {
       corps.appendChild(bloc("Une solution", q.corrige || "", "bon"));
       const infos = [`Tests réussis : ${d.tests}`];
       if (d.regles && d.regles.length) infos.push("Consigne non respectée : " + d.regles.join(" ") + " (points divisés par 2)");
+      if (d.demarche) infos.push("Programme pas encore juste, mais ta démarche est en partie bonne : points de démarche");
       const p = document.createElement("p"); p.className = "cor-info"; p.textContent = infos.join(" · ");
       corps.appendChild(p);
     }

@@ -302,7 +302,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
           <div class="ev-outils">
             <select id="choix-eval" aria-label="Évaluation"></select>
             <button class="bouton" id="b-csv-eval" type="button">Exporter les notes</button>
-            <button class="bouton" id="b-recorriger" type="button" title="Refait la correction des programmes en acceptant les espaces autour de « : » (Prix:15 = Prix : 15). Les notes ne peuvent que monter.">🔁 Recorriger</button>
+            <button class="bouton" id="b-recorriger" type="button" title="Refait la correction des programmes avec le barème actuel (espaces autour de « : », résultats presque justes, démarche). Les notes ne peuvent que monter.">🔁 Recorriger</button>
           </div>
         </div>
       </div>
@@ -324,7 +324,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="config.js?v=20261014c"></script>
-<script src="verif.js?v=20261216a"></script>
+<script src="verif.js?v=20261216b"></script>
 <script src="exercices.js?v=20261110i"></script>
 <script src="evaluations.js?v=20261215a"></script>
 <script>window.PARCOURS_PYTHON = window.PARCOURS;</script>
@@ -1155,6 +1155,7 @@ function dessinerDetailEval(etats, meta) {
     else if (d.tests) infos.push(`tests réussis : ${d.tests}`);
     if (d.juste !== undefined) infos.push(d.juste ? "réponse juste" : "réponse fausse");
     if (d.regles && d.regles.length) infos.push("consigne non respectée : " + d.regles.join(" "));
+    if (d.demarche) infos.push("points de démarche");
     if (d.erreur) infos.push("erreur : " + (typeof nomErreur === "function" ? nomErreur(d.erreur) : d.erreur));
     art.querySelector("header span").textContent = infos.join(" · ");
     art.querySelector(".pts").textContent = `${String(d.points).replace(".", ",")} / ${d.max}`;
@@ -1188,7 +1189,7 @@ async function recorrigerEval() {
   if (!meta || !BRUT) return;
   const copies = etatsEvaluation(calculer(), meta.id).filter(x => x.rendu && x.rendu.details);
   if (!copies.length) { alert("Aucune copie rendue à recorriger."); return; }
-  if (!confirm(`Recorriger les ${copies.length} copie(s) rendue(s) de « ${meta.titre} »${CLASSE === "toutes" ? "" : " (" + CLASSE + ")"} ?\n\nLes programmes sont relancés en acceptant les espaces autour de « : » (par exemple Prix:15 = Prix : 15). Une note ne peut que monter.`)) return;
+  if (!confirm(`Recorriger les ${copies.length} copie(s) rendue(s) de « ${meta.titre} »${CLASSE === "toutes" ? "" : " (" + CLASSE + ")"} ?\n\nLes programmes sont recorrigés avec le barème actuel : espaces autour de « : » acceptés, résultat juste mais mal écrit = moitié des points du test, démarche valorisée sur les questions longues. Une note ne peut que monter.`)) return;
   const b = $("b-recorriger"); b.disabled = true; b.textContent = "Préparation…";
   const fin = () => { b.disabled = false; b.textContent = "🔁 Recorriger"; };
   let sujet;
@@ -1215,17 +1216,8 @@ async function recorrigerEval() {
       if (!v || v.type !== "code") continue;
       const rep = x.rendu.reponses ? x.rendu.reponses[k] : undefined;
       const code = rep !== undefined && String(rep).trim() ? rep : (v.depart || "");
-      const regles = VERIF.problemesDeCode(v, code);
-      let ok = 0;
-      for (const t of v.tests) {
-        const r = await python.lancer({ code, entree: t.entree || "", ajout: t.ajout || "", echo: false });
-        const obtenu = t.ajout ? derniereLigneProf(r.sortie) : VERIF.normaliser(r.sortie);
-        const attendu = t.ajout ? derniereLigneProf(t.attendu) : VERIF.normaliser(t.attendu);
-        if (!r.erreur && VERIF.memeSortie(obtenu, attendu)) ok++;
-        if (r.erreur && (r.erreur.type === "Expire" || /SyntaxError|IndentationError|TabError/.test(r.erreur.type))) break;
-      }
-      let p = d.max * ok / v.tests.length; if (regles.length) p = p / 2; p = Math.round(p * 2) / 2;
-      if (p > d.points) { details[k] = { ...d, points: p, tests: `${ok}/${v.tests.length}`, recorrige: true }; change = true; }
+      const r = await VERIF.noterCode({ ...v, points: d.max }, code, x => python.lancer(x));
+      if (r.points > d.points) { details[k] = { ...d, points: r.points, tests: r.tests, regles: r.regles, erreur: r.erreur, ...(r.demarche ? { demarche: true } : {}), recorrige: true }; change = true; }
     }
     if (!change) continue;
     const { t: _t, ...ancien } = x.rendu;
@@ -1241,7 +1233,7 @@ async function recorrigerEval() {
     } catch { changes.push(`${nomComplet(x.s)} : ⚠️ connexion impossible`); }
   }
   python.w.terminate(); fin();
-  alert(changes.length ? `Notes corrigées (${changes.length}) :\n\n` + changes.join("\n") : "Aucune note ne change : aucune copie n'avait perdu de points à cause des espaces autour de « : ».");
+  alert(changes.length ? `Notes corrigées (${changes.length}) :\n\n` + changes.join("\n") : "Aucune note ne change.");
   await charger();
 }
 $("b-recorriger").addEventListener("click", recorrigerEval);
