@@ -90,5 +90,8 @@
     return { texte: t, brut: err.type === "Expire" || err.type === "SortieTropLongue" ? "" : `${err.type}: ${m}` };
   }
 
-  global.VERIF = { normaliser, sansCommentaires, problemesDeCode, messageErreur };
+  // Comparaison tolérante : on accepte une différence d'espaces autour de « : » (Prix:15, Prix: 15, Prix :15 = Prix : 15).
+  function souple(texte) { return String(texte).split("\n").map(l => l.replace(/[ \t]*:[ \t]*/g, " : ").trim()).join("\n"); }
+  function memeSortie(obtenu, attendu) { return obtenu === attendu || souple(obtenu) === souple(attendu); }
+  global.VERIF = { normaliser, sansCommentaires, problemesDeCode, messageErreur, memeSortie };
 })(typeof window !== "undefined" ? window : globalThis);

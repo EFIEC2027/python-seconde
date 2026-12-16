@@ -302,6 +302,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
           <div class="ev-outils">
             <select id="choix-eval" aria-label="Évaluation"></select>
             <button class="bouton" id="b-csv-eval" type="button">Exporter les notes</button>
+            <button class="bouton" id="b-recorriger" type="button" title="Refait la correction des programmes en acceptant les espaces autour de « : » (Prix:15 = Prix : 15). Les notes ne peuvent que monter.">🔁 Recorriger</button>
           </div>
         </div>
       </div>
@@ -323,6 +324,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="config.js?v=20261014c"></script>
+<script src="verif.js?v=20261216a"></script>
 <script src="exercices.js?v=20261110i"></script>
 <script src="evaluations.js?v=20261215a"></script>
 <script>window.PARCOURS_PYTHON = window.PARCOURS;</script>
@@ -1161,6 +1163,88 @@ function dessinerDetailEval(etats, meta) {
     zr.appendChild(art);
   });
 }
+
+/* ---------------- Recorriger les copies rendues (programmes : espaces autour de « : » acceptés) ---------------- */
+class PythonProf {
+  constructor() { this.attente = new Map(); this.n = 0; this.demarrer(); }
+  demarrer() {
+    this.pret = new Promise((ok, ko) => { this._ok = ok; this._ko = ko; });
+    this.w = new Worker("worker.js?v=20261014c");
+    this.w.onmessage = e => { const d = e.data; if (d.type === "pret") this._ok(); else if (d.type === "echec") this._ko(d.message);
+      else if (d.type === "resultat") { const f = this.attente.get(d.id); if (f) { this.attente.delete(d.id); f(d); } } };
+  }
+  async lancer(params, delai = 3000) {
+    await this.pret; const id = ++this.n;
+    return new Promise(res => {
+      const m = setTimeout(() => { this.attente.delete(id); this.w.terminate(); this.demarrer(); res({ sortie: "", erreur: { type: "Expire" } }); }, delai);
+      this.attente.set(id, d => { clearTimeout(m); res(d); }); this.w.postMessage({ id, ...params });
+    });
+  }
+}
+const derniereLigneProf = t => { const l = String(t).replace(/\r/g, "").split("\n").map(x => x.trimEnd()).filter(x => x !== ""); return l.length ? l[l.length - 1] : ""; };
+async function recorrigerEval() {
+  if (DEMO) { alert("Mode démonstration : rien n'est envoyé."); return; }
+  const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE);
+  if (!meta || !BRUT) return;
+  const copies = etatsEvaluation(calculer(), meta.id).filter(x => x.rendu && x.rendu.details);
+  if (!copies.length) { alert("Aucune copie rendue à recorriger."); return; }
+  if (!confirm(`Recorriger les ${copies.length} copie(s) rendue(s) de « ${meta.titre} »${CLASSE === "toutes" ? "" : " (" + CLASSE + ")"} ?\n\nLes programmes sont relancés en acceptant les espaces autour de « : » (par exemple Prix:15 = Prix : 15). Une note ne peut que monter.`)) return;
+  const b = $("b-recorriger"); b.disabled = true; b.textContent = "Préparation…";
+  const fin = () => { b.disabled = false; b.textContent = "🔁 Recorriger"; };
+  let sujet;
+  try {
+    const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "prof", cle: CLE, op: "cleEval", evaluation: meta.id }) });
+    const d = await r.json();
+    if (!d.ok) { alert(d.erreur === "operation" ? "Votre script Google n'est pas à jour : recollez le script et déployez une nouvelle version." : "Impossible : " + d.erreur); fin(); return; }
+    const u = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey("raw", u(d.cle), "AES-GCM", false, ["decrypt"]);
+    sujet = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u(meta.iv) }, k, u(meta.donnees))));
+  } catch (e) { alert("Impossible d'ouvrir le sujet."); fin(); return; }
+  const qs = sujet.questions || [];
+  if (!qs.some(q => q.variantes.some(v => v.type === "code"))) { alert("Cette évaluation n'a pas de programme à recorriger."); fin(); return; }
+  const python = new PythonProf();
+  try { await python.pret; } catch { alert("Python n'a pas pu démarrer."); fin(); return; }
+  const changes = []; let n = 0;
+  for (const x of copies) {
+    b.textContent = `Correction ${++n}/${copies.length}…`;
+    const details = x.rendu.details.map(d => ({ ...d })); let change = false;
+    for (let k = 0; k < details.length; k++) {
+      const d = details[k];
+      if (d.tests === undefined || d.points >= d.max) continue;
+      const q = qs[(d.q || k + 1) - 1], v = q && q.variantes["ABCDEFGH".indexOf(d.v || "A")];
+      if (!v || v.type !== "code") continue;
+      const rep = x.rendu.reponses ? x.rendu.reponses[k] : undefined;
+      const code = rep !== undefined && String(rep).trim() ? rep : (v.depart || "");
+      const regles = VERIF.problemesDeCode(v, code);
+      let ok = 0;
+      for (const t of v.tests) {
+        const r = await python.lancer({ code, entree: t.entree || "", ajout: t.ajout || "", echo: false });
+        const obtenu = t.ajout ? derniereLigneProf(r.sortie) : VERIF.normaliser(r.sortie);
+        const attendu = t.ajout ? derniereLigneProf(t.attendu) : VERIF.normaliser(t.attendu);
+        if (!r.erreur && VERIF.memeSortie(obtenu, attendu)) ok++;
+        if (r.erreur && (r.erreur.type === "Expire" || /SyntaxError|IndentationError|TabError/.test(r.erreur.type))) break;
+      }
+      let p = d.max * ok / v.tests.length; if (regles.length) p = p / 2; p = Math.round(p * 2) / 2;
+      if (p > d.points) { details[k] = { ...d, points: p, tests: `${ok}/${v.tests.length}`, recorrige: true }; change = true; }
+    }
+    if (!change) continue;
+    const { t: _t, ...ancien } = x.rendu;
+    const total = details.reduce((a, d) => a + d.points, 0), max = details.reduce((a, d) => a + d.max, 0);
+    const echelle = meta.bareme || meta.surNote;
+    const note20 = echelle ? (max ? Math.round(total / max * echelle * 4) / 4 : 0) : (max ? Math.round(total / max * 20 * 2) / 2 : 0);
+    const avant = noteSur20(x.rendu);
+    try {
+      const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "prof", cle: CLE, op: "recorriger", id: x.s.id, evaluation: meta.id, contenu: JSON.stringify({ ...ancien, total, max, note20, details, recorrige: Date.now() }) }) });
+      const d = await r.json();
+      changes.push(`${nomComplet(x.s)} (${x.s.classe}) : ${String(avant).replace(".", ",")} → ${String(note20).replace(".", ",")}` + (d.ok ? "" : "  ⚠️ non enregistré : " + d.erreur));
+    } catch { changes.push(`${nomComplet(x.s)} : ⚠️ connexion impossible`); }
+  }
+  python.w.terminate(); fin();
+  alert(changes.length ? `Notes corrigées (${changes.length}) :\n\n` + changes.join("\n") : "Aucune note ne change : aucune copie n'avait perdu de points à cause des espaces autour de « : ».");
+  await charger();
+}
+$("b-recorriger").addEventListener("click", recorrigerEval);
 
 $("choix-eval").addEventListener("change", e => { EVAL_CHOISIE = e.target.value; EVAL_ELEVE = null; dessinerEvaluation(calculer()); });
 $("b-csv-eval").addEventListener("click", () => {

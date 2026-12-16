@@ -324,7 +324,7 @@ table.bilan { width: 100%; border-collapse: collapse; background: var(--papier);
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="config.js?v=20261109b"></script>
 <script src="evaluations.js?v=20261215a"></script>
-<script src="verif.js?v=20261014c"></script>
+<script src="verif.js?v=20261216a"></script>
 <script src="schema.js?v=20261014c"></script>
 <script>
 "use strict";
@@ -694,7 +694,7 @@ async function passerTests(q, code) {
     const r = await python.lancer({ code, entree: t.entree || "", ajout: t.ajout || "", echo: false });
     const obtenu = t.ajout ? derniereLigne(r.sortie) : VERIF.normaliser(r.sortie);
     const attendu = t.ajout ? derniereLigne(t.attendu) : VERIF.normaliser(t.attendu);
-    if (!r.erreur && obtenu === attendu) ok++;
+    if (!r.erreur && VERIF.memeSortie(obtenu, attendu)) ok++;
     else if (!echec) echec = { t, r, obtenu, attendu };
     if (r.erreur && (r.erreur.type === "Expire" || /SyntaxError|IndentationError|TabError/.test(r.erreur.type))) break;
   }
