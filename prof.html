@@ -303,6 +303,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
             <select id="choix-eval" aria-label="Évaluation"></select>
             <button class="bouton" id="b-csv-eval" type="button">Exporter les notes</button>
             <button class="bouton" id="b-fiches" type="button" title="Une correction personnelle par élève : ses versions, ses réponses, la bonne réponse et l'explication. À imprimer ou à enregistrer en PDF.">📄 Corrections élève par élève</button>
+            <button class="bouton" id="b-publier" type="button" hidden>📢 Montrer la correction aux élèves</button>
             <button class="bouton" id="b-recorriger" type="button" title="Refait la correction des programmes avec le barème actuel (espaces autour de « : », résultats presque justes, démarche). Les notes ne peuvent que monter.">🔁 Recorriger</button>
           </div>
         </div>
@@ -326,6 +327,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="config.js?v=20261014c"></script>
 <script src="verif.js?v=20261216c"></script>
+<script src="correction.js?v=20261216a"></script>
 <script src="exercices.js?v=20261110i"></script>
 <script src="evaluations.js?v=20261215a"></script>
 <script>window.PARCOURS_PYTHON = window.PARCOURS;</script>
@@ -1053,6 +1055,7 @@ function etatsEvaluation(liste, evId) {
 }
 
 function dessinerEvaluation(liste) {
+  try { majBoutonPublier(); } catch {}
   const sel = $("choix-eval");
   const ouvertes = (BRUT.evaluations && BRUT.evaluations.ouvertes) || {};
   const ouverte = Object.values(ouvertes)[0] || null;
@@ -1261,139 +1264,72 @@ async function fichesCorrection() {
   fen.document.write("<!DOCTYPE html><html><body></body></html>"); avance("Préparation des corrections…");
   let sujet;
   try { sujet = await sujetDechiffre(meta); } catch (e) { fen.close(); alert(e.message || "Impossible d'ouvrir le sujet."); return; }
-  const qs = sujet.questions || [];
-  const aDuCode = qs.some(q => q.variantes.some(v => v.type === "code"));
-  let python = null;
-  if (aDuCode) { python = new PythonProf(); try { await python.pret; } catch { fen.close(); alert("Python n'a pas pu démarrer."); return; } }
-  const e = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const v2 = n => String(Math.round(n * 100) / 100).replace(".", ",");
-  const echelle = meta.bareme || meta.surNote || 20;
+  const python = new FicheCorrection.Python();
+  try { await python.pret; } catch { fen.close(); alert("Python n'a pas pu démarrer."); return; }
   const lignesEval = (BRUT.evaluations && BRUT.evaluations.lignes) || [];
   const premierRendu = id => { const l = lignesEval.filter(([, i, ev, type]) => i === id && ev === meta.id && type === "rendu"); try { return l.length ? JSON.parse(l[0][4]) : null; } catch { return null; } };
-  const noteDe20 = (total, max) => meta.bareme || meta.surNote ? (max ? Math.round(total / max * echelle * 4) / 4 : 0) : (max ? Math.round(total / max * 20 * 2) / 2 : 0);
-  const norm = t => String(t || "").replace(/\r/g, "").split("\n").map(l => l.trim().replace(/\s+/g, " ")).filter(l => l !== "").join("\n").trim().toLowerCase();
-  const squel = t => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
-  const entreeTxt = t => t ? t.split("\n").map(x => `« ${x} »`).join(" puis ") : "rien";
-  const ETAT = { ok: "✓ réussi", "ok-espaces": "✓ réussi (espaces autour de « : » acceptés)", presque: "½ presque juste : bon résultat, mais pas le texte demandé", rate: "✗ raté" };
-  let aEnregistrer = 0;
-  const pages = [];
+  let aEnregistrer = 0; const pages = [];
   for (let ix = 0; ix < copies.length; ix++) {
-    const x = copies[ix], r = x.rendu, details = r.details || [];
-    avance(`Correction détaillée de ${e(nomComplet(x.s))} (${ix + 1}/${copies.length})…`);
-    const ancien = premierRendu(x.s.id) || r;
-    const ancDet = ancien.details || details;
-    const nouv = [];
-    const items = [];
-    const ordre = details.map((d, k) => ({ d, k })).sort((a, b) => (a.d.q || a.k + 1) - (b.d.q || b.k + 1));
-    for (const { d, k } of ordre) {
-      const num = d.q || k + 1, q = qs[num - 1] || {}, v = (q.variantes || [])[Math.max(0, "ABCDEFGH".indexOf(d.v || "A"))] || {};
-      const repEl = r.reponses ? r.reponses[k] : undefined, aRep = repEl !== undefined && String(repEl).trim(), repTxt = aRep ? String(repEl) : "(pas de réponse)";
-      const dA = ancDet[k] || d;
-      let ptsNouv = d.points, just = "";
-      if (v.type === "qcm") {
-        const bonne = v.choix ? v.choix[v.bonne] : "";
-        just = !aRep ? `<p>Tu n'as pas répondu : <b>0 point</b>.</p>` : repEl === bonne ? `<p>Tu as choisi la bonne réponse : <b>${v2(d.max)} / ${v2(d.max)}</b>.</p>`
-          : `<p>Tu as choisi « ${e(repEl)} », mais la bonne réponse était « ${e(bonne)} ». Un QCM est juste ou faux : <b>0 point</b>.</p>`;
-        nouv.push(d.points);
-        items.push({ num, q, v, d, dA, ptsNouv, repTxt, bonne, just, titreRep: "Ta réponse", titreBon: "Bonne réponse" });
-        continue;
-      }
-      if (v.type === "prediction") {
-        const acc = [v.attendu, ...(v.accepte || [])], juste = aRep && acc.some(a => norm(a) === norm(repEl));
-        if (!aRep) just = `<p>Tu n'as pas répondu : <b>0 point</b>.</p>`;
-        else if (juste) just = `<p>Ta réponse correspond à ce qu'affiche Python : <b>${v2(d.max)} / ${v2(d.max)}</b>. (Les majuscules et les espaces en trop sont déjà acceptés.)</p>`;
-        else {
-          let pourquoi = "ce n'est pas ce que Python affiche";
-          if (squel(repEl) === squel(v.attendu)) pourquoi = "il y a une différence de ponctuation ou de symbole (par exemple « : », « ! », une apostrophe ou un accent)";
-          else { const nA = (String(v.attendu).match(/-?\d+/g) || []).join(" "), nR = (String(repEl).match(/-?\d+/g) || []).join(" "); if (nA && nA !== nR) pourquoi = `le résultat du calcul n'est pas le bon (${nR ? "tu as écrit " + nR : "pas de nombre"} au lieu de ${nA})`; else if (nA && nA === nR) pourquoi = "le nombre est bon, mais le texte autour n'est pas exactement celui que Python affiche"; }
-          just = `<p>Tu as écrit « ${e(repEl)} », Python affiche « ${e(v.attendu)} » : ${pourquoi}. Il fallait écrire exactement ce qui s'affiche : <b>0 point</b>.</p>`;
-        }
-        nouv.push(d.points);
-        items.push({ num, q, v, d, dA, ptsNouv, repTxt, bonne: v.attendu, just, titreRep: "Ta réponse", titreBon: "Bonne réponse" });
-        continue;
-      }
-      // Programme : on relance les tests et on détaille le calcul.
-      const code = aRep ? String(repEl) : (v.depart || "");
-      const res = await VERIF.noterCode({ ...v, points: d.max }, code, p => python.lancer(p));
-      ptsNouv = Math.max(dA.points, res.points);
-      const t = res.trace, P = d.max;
-      let h = `<table class="tests"><tr><th>Test</th><th>On tape</th><th>Il fallait afficher</th><th>Ton programme affiche</th><th>Résultat</th></tr>`;
-      t.essais.forEach((s, i) => { h += `<tr class="${s.statut.startsWith("ok") ? "t-ok" : s.statut === "presque" ? "t-presque" : "t-rate"}"><td>${i + 1}</td><td>${e(entreeTxt(s.entree))}</td><td><code>${e(s.attendu)}</code></td><td>${s.erreur ? "<i>le programme plante</i><br><small>" + e(s.erreur) + "</small>" : s.obtenu ? "<code>" + e(s.obtenu) + "</code>" : "<i>rien</i>"}</td><td>${ETAT[s.statut]}</td></tr>`; });
-      if (t.essais.length < (v.tests || []).length) h += `<tr class="t-rate"><td colspan="5">Les ${(v.tests || []).length - t.essais.length} autres tests n'ont pas pu être lancés : le programme plante dès le départ.</td></tr>`;
-      h += `</table>`;
-      const n = (v.tests || []).length || 1;
-      const calc = [];
-      if (t.vide) calc.push(aRep ? "Tu as laissé le programme de départ sans le modifier." : "Tu n'as rien écrit.");
-      calc.push(`<b>Tests :</b> ${res.ok} réussi${res.ok > 1 ? "s" : ""}${res.presque ? ` + ${res.presque} presque juste${res.presque > 1 ? "s" : ""} (compté${res.presque > 1 ? "s" : ""} pour moitié)` : ""} sur ${n} → ${v2(P)} × ${v2(res.ok + res.presque / 2)} / ${n} = <b>${v2(P * (res.ok + res.presque / 2) / n)} pt</b>.`);
-      if (t.regles.length) calc.push(`<b>Consigne non respectée :</b> ${e(t.regles.join(" "))} → points des tests divisés par 2 = <b>${v2(t.pointsTests)} pt</b>.`);
-      if (t.demarche) {
-        const el = t.demarche.elements;
-        calc.push(`<b>Démarche</b> (programme pas encore entièrement juste) : ${el.length ? `tu as utilisé ${el.filter(z => z.ok).length} des ${el.length} éléments demandés : ${el.map(z => (z.ok ? "✓ " : "✗ ") + e(z.message.replace(/\.$/, ""))).join(" ; ")}` : "programme qui se lance sans erreur"} → ${v2(P)} × 40 % × ${v2(Math.round(t.demarche.part * 100) / 100)}${t.demarche.facteur < 1 ? " × 0,75 (le programme plante)" : ""} = <b>${v2(t.demarche.valeur)} pt</b>.`);
-        calc.push(`On garde le meilleur des deux : <b>${v2(t.brut)} pt</b>.`);
-      } else if (P >= 2 && res.ok < n && !t.vide) calc.push("Pas de points de démarche.");
-      else if (P < 2 && res.ok < n) calc.push("Pas de points de démarche sur les petites questions (moins de 2 points).");
-      if (t.plafond) calc.push(`Tous les tests ne passent pas : pas la note maximale, donc au plus ${v2(P - 0.5)} pt.`);
-      calc.push(`Arrondi au demi-point : <b>${v2(res.points)} / ${v2(P)}</b>.`);
-      if (dA.points > res.points) calc.push(`Ton ancienne note sur cette question (${v2(dA.points)}) était plus haute : on te la laisse.`);
-      just = h + `<ol class="calc">${calc.map(c => `<li>${c}</li>`).join("")}</ol>`;
-      nouv.push(ptsNouv);
-      items.push({ num, q, v, d, dA, ptsNouv, repTxt, bonne: v.corrige || "", just, titreRep: "Ton programme", titreBon: "Une solution", code: true });
-    }
-    const totalA = ancDet.reduce((a, z) => a + (z.points || 0), 0), maxA = ancDet.reduce((a, z) => a + (z.max || 0), 0);
-    const totalN = nouv.reduce((a, z) => a + z, 0), maxN = details.reduce((a, z) => a + z.max, 0);
-    const noteA = typeof ancien.note20 === "number" ? ancien.note20 : noteDe20(totalA, maxA), noteN = Math.max(noteA, noteDe20(totalN, maxN));
-    if (noteN !== noteSur20(r)) aEnregistrer++;
-    const blocs = items.map(it => {
-      const change = it.ptsNouv !== it.dA.points;
-      const etat = it.ptsNouv >= it.d.max ? "plein" : it.ptsNouv > 0 ? "partiel" : "zero";
-      return `<section class="q ${etat}"><header><strong>Question ${it.num} · ${e(it.q.titre || "")}</strong><span class="v">version ${e(it.d.v || "A")}</span>
-        <span class="pts">${change ? `<s>${v2(it.dA.points)}</s> → ` : ""}${v2(it.ptsNouv)} / ${v2(it.d.max)}</span></header>
-        <div class="enonce">${it.v.enonce || ""}</div>
-        <div class="deux"><div><h4>${it.titreRep}</h4><pre class="eleve">${e(it.repTxt)}</pre></div><div><h4>${it.titreBon}</h4><pre class="bon">${e(it.bonne)}</pre></div></div>
-        <div class="just"><h4>Pourquoi ces points</h4>${it.just}
-        ${change ? `<p class="chg"><b>Ancienne correction :</b> ${v2(it.dA.points)} / ${v2(it.d.max)}${it.dA.tests ? " (tests réussis " + e(it.dA.tests) + ")" : ""}. <b>Nouvelle correction :</b> ${v2(it.ptsNouv)} / ${v2(it.d.max)}.</p>` : ""}</div>
-        ${it.v.explication ? `<p class="expl"><b>À retenir :</b> ${it.v.explication}</p>` : ""}</section>`;
-    }).join("");
-    const changes = items.filter(it => it.ptsNouv !== it.dA.points).map(it => `Q${it.num} : ${v2(it.dA.points)} → ${v2(it.ptsNouv)}`);
-    pages.push(`<article class="page"><div class="tete"><div><h1>${e(meta.titre)}</h1><h2>${e(x.s.prenom)} ${e(x.s.nom)} · ${e(x.s.classe)}</h2></div>
-      <div class="note">${noteN !== noteA ? `<span class="anc">${v2(noteA)}</span> → ` : ""}${v2(noteN)}<small> / ${echelle}</small></div></div>
-      <div class="bilan"><p><b>Ancienne correction :</b> ${v2(totalA)} / ${v2(maxA)} points → <b>${v2(noteA)} / ${echelle}</b>.</p>
-      <p><b>Nouvelle correction :</b> ${v2(totalN)} / ${v2(maxN)} points → <b>${v2(noteN)} / ${echelle}</b>${changes.length ? " (" + changes.join(" ; ") + ")" : " : rien ne change pour toi"}.</p>
-      <p class="petit">La nouvelle correction accepte les espaces autour de « : », compte pour moitié un résultat juste mais mal écrit, et donne des points de démarche sur les questions 12 à 15. Une note ne peut que monter. Chaque question ci-dessous explique exactement d'où viennent tes points.</p></div>
-      <p class="no-print"><button onclick="imprimer(${ix})">🖨 Imprimer / PDF de cet élève</button></p>${blocs}</article>`);
+    const x = copies[ix];
+    avance(`Correction détaillée de ${nomComplet(x.s)} (${ix + 1}/${copies.length})…`);
+    const f = await FicheCorrection.construire({ meta, sujet, eleve: x.s, dernier: x.rendu, premier: premierRendu(x.s.id), python,
+      boutonImprimer: `<p class="no-print"><button onclick="imprimer(${ix})">🖨 Imprimer / PDF de cet élève</button></p>` });
+    if (f.noteN !== f.noteEnregistree) aEnregistrer++;
+    pages.push(f.html);
   }
-  if (python) python.w.terminate();
+  python.fermer();
+  const e = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   fen.document.open();
   fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Corrections détaillées – ${e(meta.titre)}${CLASSE === "toutes" ? "" : " – " + e(CLASSE)}</title><style>
-    body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #eef2f2; color: #1d2b2a; }
+    body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #eef2f2; }
     .barre { position: sticky; top: 0; background: #0f5e57; color: #fff; padding: .7rem 1rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; z-index: 2; }
     button { font: inherit; padding: .4rem .8rem; border-radius: 8px; border: 1px solid #c9d8d6; background: #fff; cursor: pointer; }
     .alerte { background: #fff3cd; color: #5c4400; padding: .3rem .6rem; border-radius: 6px; font-size: .85rem; }
-    .page { background: #fff; max-width: 860px; margin: 1rem auto; padding: 1.4rem 1.6rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-    .tete { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f5e57; padding-bottom: .5rem; }
-    h1 { font-size: 1rem; margin: 0; color: #4a5f5d; font-weight: 600; } h2 { font-size: 1.35rem; margin: .2rem 0 0; }
-    .note { font-size: 2rem; font-weight: 800; color: #0f5e57; white-space: nowrap; } .note small { font-size: 1rem; color: #4a5f5d; } .note .anc { color: #9aa8a6; text-decoration: line-through; font-size: 1.4rem; }
-    .bilan { background: #f4f7f7; border-radius: 8px; padding: .5rem .8rem; margin: .7rem 0; font-size: .9rem; } .bilan p { margin: .25rem 0; } .petit { font-size: .8rem; color: #5b6e6c; }
-    .q { border: 1px solid #d5e0df; border-left: 6px solid #c62828; border-radius: 8px; padding: .55rem .8rem; margin: .6rem 0; break-inside: avoid; }
-    .q.plein { border-left-color: #2e7d32; } .q.partiel { border-left-color: #ef8f00; }
-    .q header { display: flex; gap: .6rem; align-items: baseline; } .q header .v { color: #6b7c7a; font-size: .8rem; } .q header .pts { margin-left: auto; font-weight: 800; } .q header s { color: #9aa8a6; font-weight: 600; }
-    .enonce { font-size: .86rem; margin: .3rem 0; } pre { background: #f4f7f7; padding: .4rem .55rem; border-radius: 6px; white-space: pre-wrap; font-size: .82rem; margin: .2rem 0; }
-    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } h4 { margin: .35rem 0 .2rem; font-size: .78rem; color: #4a5f5d; text-transform: uppercase; letter-spacing: .04em; }
-    pre.bon { background: #e8f5e9; } .just { font-size: .86rem; } .just p { margin: .2rem 0; } .expl { font-size: .84rem; margin: .35rem 0 0; color: #3d4f4d; }
-    table.tests { border-collapse: collapse; width: 100%; font-size: .8rem; margin: .2rem 0; } .tests th, .tests td { border: 1px solid #d5e0df; padding: .2rem .35rem; text-align: left; vertical-align: top; }
-    .tests th { background: #f4f7f7; } .t-ok td:last-child { color: #2e7d32; font-weight: 700; } .t-presque td:last-child { color: #b36b00; font-weight: 700; } .t-rate td:last-child { color: #c62828; font-weight: 700; }
-    code { font-family: ui-monospace, Consolas, monospace; background: #f4f7f7; padding: 0 .2rem; border-radius: 3px; }
-    ol.calc { margin: .3rem 0; padding-left: 1.2rem; } ol.calc li { margin: .15rem 0; } .chg { background: #fff8e1; padding: .25rem .5rem; border-radius: 6px; }
-    @media print { body { background: #fff; } .barre, .no-print { display: none !important; } .page { box-shadow: none; margin: 0; max-width: none; padding: 0; page-break-after: always; } .page.cache { display: none; } }
+    @media print { body { background: #fff; } .barre { display: none !important; } }
+    ${FicheCorrection.CSS}
   </style><script>function imprimer(i){document.querySelectorAll('.page').forEach((p,k)=>p.classList.toggle('cache',i!==null&&k!==i));window.print();setTimeout(()=>document.querySelectorAll('.page').forEach(p=>p.classList.remove('cache')),500);}<\/script></head><body>
     <div class="barre"><strong>${e(meta.titre)} · ${copies.length} copie(s)${CLASSE === "toutes" ? "" : " · " + e(CLASSE)}</strong><button onclick="imprimer(null)">🖨 Tout imprimer (une page par élève)</button>
     <span style="font-size:.85rem">PDF par élève : bouton sous son nom → « Enregistrer au format PDF ».</span>
     ${aEnregistrer ? `<span class="alerte">⚠️ ${aEnregistrer} note(s) nouvelle(s) pas encore enregistrée(s) : cliquez sur « 🔁 Recorriger » dans le tableau de bord.</span>` : ""}</div>${pages.join("")}</body></html>`);
   fen.document.close();
 }
-$("b-fiches").addEventListener("click", fichesCorrection);
 
-$("choix-eval").addEventListener("change", e => { EVAL_CHOISIE = e.target.value; EVAL_ELEVE = null; dessinerEvaluation(calculer()); });
+/* Publier la correction détaillée sur le compte des élèves (par classe). */
+function correctionsPubliees() { return (BRUT && BRUT.reglages && BRUT.reglages.corrections) || {}; }
+function majBoutonPublier() {
+  const b = $("b-publier"); if (!b) return;
+  const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE);
+  const ok = meta && !meta.bareme && (window.EVALUATIONS || []).some(x => x.id === EVAL_CHOISIE);
+  b.hidden = !ok;
+  if (!ok) return;
+  const classes = CLASSE === "toutes" ? [...new Set((BRUT ? BRUT.eleves : []).map(x => x.classe))] : [CLASSE];
+  const pub = correctionsPubliees()[EVAL_CHOISIE] || [];
+  const toutes = classes.length && classes.every(c => pub.includes(c));
+  b.textContent = toutes ? "🙈 Retirer la correction des comptes élèves" : "📢 Montrer la correction aux élèves";
+  b.dataset.publie = toutes ? "1" : "";
+}
+async function publierCorrection() {
+  if (DEMO) { alert("Mode démonstration : rien n'est envoyé."); return; }
+  const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE); if (!meta) return;
+  const classes = CLASSE === "toutes" ? [...new Set(BRUT.eleves.map(x => x.classe))] : [CLASSE];
+  const publie = !$("b-publier").dataset.publie;
+  if (!confirm(publie ? `Montrer la correction détaillée de « ${meta.titre} » sur le compte de chaque élève de ${classes.join(", ")} qui a rendu sa copie ?\n\nChaque élève voit uniquement SA copie, ses points justifiés, l'ancienne et la nouvelle correction.\n\nAttention : la correction contient les bonnes réponses. Ne la montrez qu'aux classes qui ont déjà passé l'évaluation.` : `Retirer la correction de « ${meta.titre} » des comptes élèves (${classes.join(", ")}) ?`)) return;
+  const b = $("b-publier"); b.disabled = true;
+  try {
+    for (const classe of classes) {
+      const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "prof", cle: CLE, op: "publierCorrection", evaluation: meta.id, classe, publie }) });
+      const d = await r.json();
+      if (!d.ok) { alert(d.erreur === "operation" ? "Votre script Google n'est pas à jour : recollez le script et déployez une nouvelle version." : "Impossible : " + d.erreur); break; }
+    }
+  } catch { alert("Connexion impossible."); }
+  b.disabled = false;
+  await charger();
+  if (publie) alert("C'est fait. Les élèves voient « 📄 Ma correction » en haut de leur accueil (après avoir actualisé la page).");
+}
+$("b-fiches").addEventListener("click", fichesCorrection);
+$("b-publier").addEventListener("click", publierCorrection);
+
+$("choix-eval").addEventListener("change", e => { EVAL_CHOISIE = e.target.value; EVAL_ELEVE = null; dessinerEvaluation(calculer()); majBoutonPublier(); });
 $("b-csv-eval").addEventListener("click", () => {
   if (!BRUT) return;
   const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE);

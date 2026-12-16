@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma correction</title>
+<style>
+body { margin: 0; background: #eef2f2; font-family: system-ui, Arial, sans-serif; color: #1d2b2a; }
+.barre { position: sticky; top: 0; z-index: 2; background: #0f5e57; color: #fff; padding: .7rem 1rem; display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+.barre a, .barre button { font: inherit; padding: .4rem .8rem; border-radius: 8px; border: 1px solid #c9d8d6; background: #fff; color: #0f5e57; cursor: pointer; text-decoration: none; }
+.message { max-width: 700px; margin: 2rem auto; background: #fff; border-radius: 10px; padding: 1.2rem 1.4rem; }
+@media print { body { background: #fff; } .barre { display: none !important; } }
+</style>
+<style id="css-fiche"></style>
+</head>
+<body>
+<div class="barre"><a href="index.html">← Accueil</a><strong id="titre">Ma correction</strong><button type="button" id="b-imprimer" hidden>🖨 Imprimer / PDF</button></div>
+<div id="zone"><div class="message">Chargement de ta correction… Cela peut prendre quelques secondes (tes programmes sont relancés).</div></div>
+<script src="config.js?v=20261014d"></script>
+<script src="evaluations.js?v=20261215a"></script>
+<script src="verif.js?v=20261216c"></script>
+<script src="correction.js?v=20261216a"></script>
+<script>
+"use strict";
+const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
+const $ = id => document.getElementById(id);
+const message = t => { $("zone").innerHTML = `<div class="message">${t}</div>`; };
+$("css-fiche").textContent = FicheCorrection.CSS;
+$("b-imprimer").onclick = () => window.print();
+(async () => {
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem("pyclasse:session") || "null"); } catch {}
+  if (!session || !session.id) { message('Connecte-toi d\'abord sur <a href="index.html">l\'accueil</a>, puis reviens ici.'); return; }
+  const evId = new URLSearchParams(location.search).get("ev") || "";
+  const meta = (window.EVALUATIONS || []).find(e => e.id === evId);
+  if (!meta) { message("Évaluation inconnue."); return; }
+  $("titre").textContent = "Ma correction · " + meta.titre;
+  let d;
+  try { d = await (await fetch(URL_SERVEUR + "?" + new URLSearchParams({ action: "correction", id: session.id, code: session.code, evaluation: evId }))).json(); }
+  catch { message("Connexion impossible. Recharge la page."); return; }
+  if (!d.ok) { message(d.erreur === "pas_publiee" ? "Ton professeur n'a pas encore ouvert la correction de cette évaluation." : d.erreur === "pas_rendue" ? "Tu n'as pas rendu de copie pour cette évaluation." : "Impossible d'ouvrir ta correction (" + d.erreur + ")."); return; }
+  try {
+    const sujet = await FicheCorrection.dechiffrer(meta, d.cle);
+    const python = new FicheCorrection.Python();
+    await python.pret;
+    const f = await FicheCorrection.construire({ meta, sujet, eleve: { prenom: d.prenom, nom: d.nom, classe: d.classe }, dernier: JSON.parse(d.dernier), premier: JSON.parse(d.premier), python });
+    python.fermer();
+    $("zone").innerHTML = f.html;
+    $("b-imprimer").hidden = false;
+  } catch (e) { message("Impossible d'afficher ta correction. Recharge la page."); }
+})();
+</script>
+</body>
+</html>

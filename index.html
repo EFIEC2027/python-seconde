@@ -321,9 +321,20 @@ function webEnPremier(id) {
   c.querySelector(".etape").textContent = "À toi de jouer · Nouveau chapitre";
   main.prepend(c);
 }
+/* Corrections détaillées ouvertes par le professeur : un bandeau en haut de l'accueil. */
+function montrerCorrections(liste) {
+  document.querySelectorAll(".carte-correction").forEach(c => c.remove());
+  const main = document.querySelector("#app main"); if (!main || !liste || !liste.length) return;
+  const c = document.createElement("section"); c.className = "carte carte-correction";
+  c.style.cssText = "border:2px solid #0f5e57;border-top-width:6px;margin:0 0 1.2rem";
+  c.innerHTML = `<p class="etape" style="margin:0">Correction disponible</p><h2 style="margin:.2rem 0">📄 Ma correction détaillée</h2><p style="margin:.2rem 0 .6rem">Ta copie, tes points expliqués question par question, l'ancienne et la nouvelle correction.</p><div class="boutons"></div>`;
+  liste.forEach(id => { const m = (window.EVALUATIONS || []).find(e => e.id === id); const a = document.createElement("a"); a.className = "bouton plein"; a.href = "correction.html?ev=" + encodeURIComponent(id); a.textContent = "Voir : " + (m ? m.titre : id); a.style.marginRight = ".5rem"; c.querySelector(".boutons").appendChild(a); });
+  main.prepend(c);
+}
 function depuisServeur(d) {
   if ((d.evalsRendues || []).includes("python_finale") && sessionCourante) webEnPremier(sessionCourante.id);
   reussisServeur = d.reussis || []; tentesServeur = Object.keys(d.codes || {}); conseilsServeur = d.conseils || []; fermeServeur = !!d.ferme;
+  montrerCorrections(d.corrections);
 }
 
 function etatEval(html, classe) {
