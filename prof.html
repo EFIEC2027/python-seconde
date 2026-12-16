@@ -302,6 +302,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
           <div class="ev-outils">
             <select id="choix-eval" aria-label="Évaluation"></select>
             <button class="bouton" id="b-csv-eval" type="button">Exporter les notes</button>
+            <button class="bouton" id="b-fiches" type="button" title="Une correction personnelle par élève : ses versions, ses réponses, la bonne réponse et l'explication. À imprimer ou à enregistrer en PDF.">📄 Corrections élève par élève</button>
             <button class="bouton" id="b-recorriger" type="button" title="Refait la correction des programmes avec le barème actuel (espaces autour de « : », résultats presque justes, démarche). Les notes ne peuvent que monter.">🔁 Recorriger</button>
           </div>
         </div>
@@ -1237,6 +1238,76 @@ async function recorrigerEval() {
   await charger();
 }
 $("b-recorriger").addEventListener("click", recorrigerEval);
+
+/* ---------------- Corrections individuelles (une page par élève, à imprimer ou enregistrer en PDF) ---------------- */
+async function sujetDechiffre(meta) {
+  const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "prof", cle: CLE, op: "cleEval", evaluation: meta.id }) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.erreur === "operation" ? "Votre script Google n'est pas à jour : recollez le script et déployez une nouvelle version." : "Impossible : " + d.erreur);
+  const u = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey("raw", u(d.cle), "AES-GCM", false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u(meta.iv) }, k, u(meta.donnees))));
+}
+async function fichesCorrection() {
+  if (DEMO) { alert("Mode démonstration : rien n'est envoyé."); return; }
+  const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE);
+  if (!meta || !BRUT) return;
+  const copies = etatsEvaluation(calculer(), meta.id).filter(x => x.rendu && x.rendu.details)
+    .sort((a, b) => (a.s.classe + a.s.nom + a.s.prenom).localeCompare(b.s.classe + b.s.nom + b.s.prenom, "fr"));
+  if (!copies.length) { alert("Aucune copie rendue pour cette évaluation" + (CLASSE === "toutes" ? "." : " en " + CLASSE + ".")); return; }
+  const fen = window.open("", "_blank");
+  if (!fen) { alert("Autorisez les fenêtres pop-up pour ce site, puis recommencez."); return; }
+  fen.document.write("<p style='font-family:sans-serif'>Préparation des corrections…</p>");
+  let sujet;
+  try { sujet = await sujetDechiffre(meta); } catch (e) { fen.close(); alert(e.message || "Impossible d'ouvrir le sujet."); return; }
+  const qs = sujet.questions || [];
+  const e = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const v2 = n => String(n).replace(".", ",");
+  const echelle = meta.bareme || meta.surNote || 20;
+  const pages = copies.map((x, ix) => {
+    const r = x.rendu, details = r.details || [];
+    const items = details.map((d, k) => ({ d, k })).sort((a, b) => (a.d.q || a.k + 1) - (b.d.q || b.k + 1)).map(({ d, k }) => {
+      const num = d.q || k + 1, q = qs[num - 1] || {}, v = (q.variantes || [])[Math.max(0, "ABCDEFGH".indexOf(d.v || "A"))] || {};
+      const repEl = r.reponses ? r.reponses[k] : undefined, repTxt = repEl !== undefined && String(repEl).trim() ? String(repEl) : "(pas de réponse)";
+      const etat = d.points >= d.max ? "plein" : d.points > 0 ? "partiel" : "zero";
+      let bonne = "", infos = [];
+      if (v.type === "qcm") bonne = v.choix ? v.choix[v.bonne] : "";
+      else if (v.type === "prediction") bonne = v.attendu;
+      else { bonne = v.corrige || ""; if (d.tests) infos.push("Tests réussis : " + d.tests); if (d.regles && d.regles.length) infos.push("Consigne non respectée : " + d.regles.join(" ") + " (points divisés par 2)"); if (d.demarche) infos.push("Programme pas encore juste, mais démarche en partie bonne : points de démarche."); }
+      return `<section class="q ${etat}"><header><strong>Question ${num} · ${e(q.titre || "")}</strong><span class="v">version ${e(d.v || "A")}</span><span class="pts">${v2(d.points)} / ${v2(d.max)}</span></header>
+        <div class="enonce">${v.enonce || ""}</div>
+        <div class="deux"><div><h4>${v.type === "code" ? "Ton programme" : "Ta réponse"}</h4><pre class="eleve">${e(repTxt)}</pre></div>
+        <div><h4>${v.type === "code" ? "Une solution" : "Bonne réponse"}</h4><pre class="bon">${e(bonne)}</pre></div></div>
+        ${infos.length ? `<p class="info">${e(infos.join(" · "))}</p>` : ""}${v.explication ? `<p class="expl"><b>Pourquoi :</b> ${v.explication}</p>` : ""}</section>`;
+    }).join("");
+    return `<article class="page" id="p${ix}"><div class="tete"><div><h1>${e(meta.titre)}</h1><h2>${e(x.s.prenom)} ${e(x.s.nom)} · ${e(x.s.classe)}</h2></div>
+      <div class="note">${v2(noteSur20(r))}<small> / ${echelle}</small></div></div>
+      <p class="aide no-print"><button onclick="imprimer(${ix})">🖨 Imprimer / PDF de cet élève</button></p>
+      <p class="legende">Vert : réponse juste · orange : en partie juste · rouge : à revoir. « version A, B… » : la version de la question que tu avais.</p>${items}</article>`;
+  }).join("");
+  fen.document.open();
+  fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Corrections – ${e(meta.titre)}${CLASSE === "toutes" ? "" : " – " + e(CLASSE)}</title><style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #eef2f2; color: #1d2b2a; }
+    .barre { position: sticky; top: 0; background: #0f5e57; color: #fff; padding: .7rem 1rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; z-index: 2; }
+    .barre button, .aide button { font: inherit; padding: .4rem .8rem; border-radius: 8px; border: 1px solid #c9d8d6; background: #fff; cursor: pointer; }
+    .page { background: #fff; max-width: 820px; margin: 1rem auto; padding: 1.4rem 1.6rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    .tete { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f5e57; padding-bottom: .5rem; }
+    h1 { font-size: 1rem; margin: 0; color: #4a5f5d; font-weight: 600; } h2 { font-size: 1.35rem; margin: .2rem 0 0; }
+    .note { font-size: 2rem; font-weight: 800; color: #0f5e57; } .note small { font-size: 1rem; color: #4a5f5d; }
+    .legende { font-size: .8rem; color: #5b6e6c; margin: .4rem 0 .8rem; }
+    .q { border: 1px solid #d5e0df; border-left: 6px solid #c62828; border-radius: 8px; padding: .55rem .8rem; margin: .55rem 0; break-inside: avoid; }
+    .q.plein { border-left-color: #2e7d32; } .q.partiel { border-left-color: #ef8f00; }
+    .q header { display: flex; gap: .6rem; align-items: baseline; } .q header .v { color: #6b7c7a; font-size: .8rem; } .q header .pts { margin-left: auto; font-weight: 800; }
+    .enonce { font-size: .88rem; margin: .3rem 0; } .enonce pre, pre { background: #f4f7f7; padding: .4rem .55rem; border-radius: 6px; white-space: pre-wrap; font-size: .82rem; margin: .2rem 0; }
+    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } h4 { margin: .2rem 0; font-size: .8rem; color: #4a5f5d; text-transform: uppercase; letter-spacing: .04em; }
+    pre.bon { background: #e8f5e9; } .info, .expl { font-size: .84rem; margin: .3rem 0 0; } .info { color: #8a5300; }
+    @media print { body { background: #fff; } .barre, .no-print { display: none !important; } .page { box-shadow: none; margin: 0; max-width: none; padding: 0; page-break-after: always; } .page.cache { display: none; } }
+  </style><script>function imprimer(i){document.querySelectorAll('.page').forEach((p,k)=>p.classList.toggle('cache',i!==null&&k!==i));window.print();setTimeout(()=>document.querySelectorAll('.page').forEach(p=>p.classList.remove('cache')),500);}<\/script></head><body>
+    <div class="barre"><strong>${e(meta.titre)} · ${copies.length} copie(s)${CLASSE === "toutes" ? "" : " · " + e(CLASSE)}</strong><button onclick="imprimer(null)">🖨 Tout imprimer (une page par élève)</button>
+    <span style="font-size:.85rem">Pour un PDF par élève : bouton sous son nom → « Enregistrer au format PDF ».</span></div>${pages}</body></html>`);
+  fen.document.close();
+}
+$("b-fiches").addEventListener("click", fichesCorrection);
 
 $("choix-eval").addEventListener("change", e => { EVAL_CHOISIE = e.target.value; EVAL_ELEVE = null; dessinerEvaluation(calculer()); });
 $("b-csv-eval").addEventListener("click", () => {
