@@ -112,30 +112,38 @@
   async function noterCode(q, code, lancer) {
     const regles = problemesDeCode(q, code);
     let ok = 0, presque = 0, erreur = "", plante = false;
+    const essais = [];
     for (const t of q.tests || []) {
       const r = await lancer({ code, entree: t.entree || "", ajout: t.ajout || "", echo: false });
       const obtenu = t.ajout ? derniereLigne(r.sortie) : normaliser(r.sortie);
       const attendu = t.ajout ? derniereLigne(t.attendu) : normaliser(t.attendu);
-      if (!r.erreur && memeSortie(obtenu, attendu)) ok++;
-      else if (!r.erreur && proche(obtenu, attendu)) presque++;
+      let statut = "rate";
+      if (!r.erreur && memeSortie(obtenu, attendu)) { ok++; statut = obtenu === attendu ? "ok" : "ok-espaces"; }
+      else if (!r.erreur && proche(obtenu, attendu)) { presque++; statut = "presque"; }
       else if (r.erreur && !erreur) erreur = r.erreur.type;
+      essais.push({ entree: t.entree || "", attendu, obtenu, statut, erreur: r.erreur ? (messageErreur(r.erreur) || r.erreur.type) : "" });
       if (r.erreur && (r.erreur.type === "Expire" || /SyntaxError|IndentationError|TabError/.test(r.erreur.type))) { plante = true; break; }
     }
     const n = (q.tests || []).length || 1, P = q.points;
     let pt = P * (ok + presque / 2) / n;
     if (regles.length) pt = pt / 2;
-    let pd = 0;
+    let pd = 0, demarcheInfo = null;
     const vide = !String(code).trim() || String(code).trim() === String(q.depart || "").trim();
     if (P >= 2 && ok < n && !vide) {
       const ex = q.exige || [], propre = sansCommentaires(code);
-      const part = ex.length ? ex.filter(r => new RegExp(r.motif).test(propre)).length / ex.length : (erreur ? 0 : 0.5);
-      pd = P * 0.4 * part * (plante || erreur ? 0.75 : 1);
+      const elements = ex.map(r => ({ message: r.message, ok: new RegExp(r.motif).test(propre) }));
+      const part = ex.length ? elements.filter(x => x.ok).length / ex.length : (erreur ? 0 : 0.5);
+      const facteur = plante || erreur ? 0.75 : 1;
+      pd = P * 0.4 * part * facteur;
+      demarcheInfo = { elements, part, facteur, valeur: pd };
     }
-    let p = Math.max(pt, pd);
-    if (ok < n) p = Math.min(p, P - 0.5);
+    const brut = Math.max(pt, pd);
+    let p = brut, plafond = false;
+    if (ok < n && p > P - 0.5) { p = P - 0.5; plafond = true; }
     p = Math.max(0, Math.round(p * 2) / 2);
     const testsTxt = `${ok}/${n}` + (presque ? ` (+${presque} presque juste${presque > 1 ? "s" : ""})` : "");
-    return { points: p, ok, presque, n, tests: testsTxt, regles, erreur, demarche: pd > pt && p > 0 };
+    return { points: p, ok, presque, n, tests: testsTxt, regles, erreur, demarche: pd > pt && p > 0,
+      trace: { essais, P, pointsTests: pt, regles, demarche: demarcheInfo, vide, brut, plafond, plante } };
   }
   global.VERIF = { normaliser, sansCommentaires, problemesDeCode, messageErreur, memeSortie, proche, noterCode };
 })(typeof window !== "undefined" ? window : globalThis);
